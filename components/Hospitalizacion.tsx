@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ESTABLECIMIENTOS, KPIS, type EstablecimientoId } from "@/data/kpis";
 import { HOSPITALIZACION, esHospital } from "@/data/hospitalizacion";
+import { KPI_OCUPACION, serviciosDe } from "@/lib/hospitalizacion";
 import {
   COLOR_ESTADO,
   ETIQUETA_ESTADO,
@@ -20,7 +21,6 @@ import GraficoBarras from "./GraficoBarras";
 
 type Sede = Exclude<EstablecimientoId, "red">;
 
-const KPI_OCUPACION = kpiPorId(KPIS, "ocupacion");
 const KPI_ESTANCIA = kpiPorId(KPIS, "estancia");
 
 // Se incluyen las CAP/postas solo para mostrar que no tienen hospitalización.
@@ -66,10 +66,7 @@ function ContenidoHospital({ sede, corto }: { sede: keyof typeof HOSPITALIZACION
   const ocupacion = valorEn(KPI_OCUPACION, sede);
   const estancia = valorEn(KPI_ESTANCIA, sede);
 
-  const servicios = datos.servicios.map((s) => {
-    const pct = s.camasTotales > 0 ? (s.camasOcupadas / s.camasTotales) * 100 : null;
-    return { ...s, pct, estado: evaluar(KPI_OCUPACION, pct) };
-  });
+  const servicios = serviciosDe(sede);
   const totalCamas = servicios.reduce((a, s) => a + s.camasTotales, 0);
   const totalOcupadas = servicios.reduce((a, s) => a + s.camasOcupadas, 0);
   const pctTotal = (totalOcupadas / totalCamas) * 100;

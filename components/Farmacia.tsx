@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { ESTABLECIMIENTOS, KPIS, type EstablecimientoId } from "@/data/kpis";
+import { MEDICAMENTOS, MESES_STOCK_MINIMO, RESUMEN_FARMACIA } from "@/data/farmacia";
 import {
-  MEDICAMENTOS,
-  MESES_STOCK_MINIMO,
-  RESUMEN_FARMACIA,
-  type Medicamento,
-  type SedeFarmacia,
-} from "@/data/farmacia";
+  SEMAFORO_STOCK,
+  SEVERIDAD_STOCK,
+  filaStock,
+  type EstadoStock,
+  type FilaStock,
+} from "@/lib/farmacia";
 import {
   COLOR_ESTADO,
   evaluar,
@@ -17,7 +18,6 @@ import {
   kpiPorId,
   serieEn,
   valorEn,
-  type Estado,
 } from "@/lib/indicadores";
 import Filtros from "./Filtros";
 import KpiCard from "./KpiCard";
@@ -26,24 +26,7 @@ import GraficoBarras from "./GraficoBarras";
 
 const KPI_DISPONIBILIDAD = kpiPorId(KPIS, "medicamentos");
 
-type EstadoStock = "Normal" | "Alerta" | "Quiebre";
-const SEVERIDAD: Record<EstadoStock, number> = { Normal: 0, Alerta: 1, Quiebre: 2 };
-const SEMAFORO_STOCK: Record<EstadoStock, Estado> = {
-  Normal: "verde",
-  Alerta: "ambar",
-  Quiebre: "rojo",
-};
-
-interface Fila {
-  id: string;
-  nombre: string;
-  presentacion: string;
-  stock: number;
-  minimo: number;
-  consumo: number;
-  cobertura: number;
-  estado: EstadoStock;
-}
+type Fila = FilaStock;
 
 type Columna = "nombre" | "stock" | "minimo" | "consumo" | "cobertura" | "estado";
 
@@ -56,29 +39,8 @@ const COLUMNAS: { id: Columna; nombre: string; numerica: boolean }[] = [
   { id: "estado", nombre: "Estado", numerica: false },
 ];
 
-const SEDES = ESTABLECIMIENTOS.filter((e) => e.id !== "red").map((e) => e.id as SedeFarmacia);
-
-function filaDe(m: Medicamento, est: EstablecimientoId): Fila {
-  const suma = (r: Record<SedeFarmacia, number>) =>
-    est === "red" ? SEDES.reduce((a, s) => a + r[s], 0) : r[est];
-  const stock = suma(m.stock);
-  const consumo = suma(m.consumo);
-  const minimo = consumo * MESES_STOCK_MINIMO;
-  const estado: EstadoStock = stock === 0 ? "Quiebre" : stock < minimo ? "Alerta" : "Normal";
-  return {
-    id: m.id,
-    nombre: m.nombre,
-    presentacion: m.presentacion,
-    stock,
-    minimo,
-    consumo,
-    cobertura: consumo > 0 ? stock / consumo : 0,
-    estado,
-  };
-}
-
 function comparar(a: Fila, b: Fila, col: Columna): number {
-  if (col === "estado") return SEVERIDAD[a.estado] - SEVERIDAD[b.estado];
+  if (col === "estado") return SEVERIDAD_STOCK[a.estado] - SEVERIDAD_STOCK[b.estado];
   if (col === "nombre") return a.nombre.localeCompare(b.nombre, "es");
   return a[col] - b[col];
 }
@@ -92,7 +54,7 @@ export default function Farmacia() {
   const resumen = RESUMEN_FARMACIA[sede];
   const disponibilidad = valorEn(KPI_DISPONIBILIDAD, sede);
 
-  const filas = MEDICAMENTOS.map((m) => filaDe(m, sede));
+  const filas = MEDICAMENTOS.map((m) => filaStock(m, sede));
   const conteo = filas.reduce<Record<EstadoStock, number>>(
     (acc, f) => ({ ...acc, [f.estado]: acc[f.estado] + 1 }),
     { Normal: 0, Alerta: 0, Quiebre: 0 },

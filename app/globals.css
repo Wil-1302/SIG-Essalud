@@ -7,3 +7,15 @@
 body {
   font-family: var(--font-sans);
 }
+
+/* Impresión / PDF (página Reportes) */
+@page {
+  size: A4 landscape;
+  margin: 1.2cm;
+}
+
+@media print {
+  thead {
+    display: table-header-group; /* repite el encabezado de la tabla en cada hoja */
+  }
+}

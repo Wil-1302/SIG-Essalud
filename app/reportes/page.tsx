@@ -1,7 +1,7 @@
-import Proximamente from "@/components/Proximamente";
+import Reportes from "@/components/Reportes";
 
 export const metadata = { title: "Reportes · SIG EsSalud – Red Asistencial Pasco" };
 
 export default function Page() {
-  return <Proximamente titulo="Reportes" />;
+  return <Reportes />;
 }

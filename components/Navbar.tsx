@@ -13,7 +13,7 @@ export const PAGINAS = [
 export default function Navbar() {
   const pathname = usePathname();
   return (
-    <nav className="bg-[#0093d0]" aria-label="Navegación principal">
+    <nav className="bg-[#0093d0] print:hidden" aria-label="Navegación principal">
       <ul className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4">
         {PAGINAS.map((p) => {
           const activo = pathname === p.href;
