@@ -3,21 +3,31 @@ import type { Indicador } from "./tipos";
 
 export type Estado = "verde" | "ambar" | "rojo" | "na";
 
+/** Paleta de marca (logo EsSalud) y semáforo, ajustados para el tema oscuro. */
 export const COLORES = {
-  azulOscuro: "#045a8f",
-  azul: "#0093d0",
-  azulClaro: "#e7f5fc",
-  gris: "#5f7079",
-  verde: "#2a7a58",
-  ambar: "#c98a12",
-  rojo: "#c1443a",
+  azulOscuro: "#1284bf", // azul institucional del logo
+  azul: "#3eb9e6", // celeste del logo
+  azulClaro: "rgba(62, 185, 230, 0.10)",
+  gris: "#b4c6da", // texto suave (ejes)
+  rejilla: "rgba(255, 255, 255, 0.07)",
+  verde: "#3ecf8e",
+  ambar: "#f5b942",
+  rojo: "#ff7f70",
 };
 
 export const COLOR_ESTADO: Record<Estado, string> = {
   verde: COLORES.verde,
   ambar: COLORES.ambar,
   rojo: COLORES.rojo,
-  na: "#9aa7ae",
+  na: "#9aabbe",
+};
+
+/** Clase CSS de la etiqueta tipo "pill" de cada estado (ver globals.css). */
+export const CLASE_PASTILLA: Record<Estado, string> = {
+  verde: "pastilla pastilla-verde",
+  ambar: "pastilla pastilla-ambar",
+  rojo: "pastilla pastilla-rojo",
+  na: "pastilla pastilla-na",
 };
 
 export const ETIQUETA_ESTADO: Record<Estado, string> = {

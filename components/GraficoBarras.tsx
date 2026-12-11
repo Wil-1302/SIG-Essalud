@@ -11,7 +11,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useId } from "react";
 import { COLOR_ESTADO, COLORES, formatearNumero, type Estado } from "@/lib/indicadores";
+import { useMovimientoReducido } from "@/lib/movimiento";
+import { ESTILO_TOOLTIP, ETIQUETA_TOOLTIP } from "./graficos-estilo";
 
 export interface DatoBarra {
   id: string;
@@ -53,19 +56,36 @@ export default function GraficoBarras({
   const referencia = (v: number) =>
     formatearNumero(v, Math.max(decimales, Math.min((String(v).split(".")[1] ?? "").length, 2)));
 
+  const id = useId().replace(/:/g, "");
+  const reducido = useMovimientoReducido();
+  const grad = (e?: Estado) => `url(#barra-${id}-${e ?? "marca"})`;
+
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-      <h2 className="text-base font-semibold text-[#045a8f]">{titulo}</h2>
-      <p className="text-sm text-[#5f7079]">{subtitulo}</p>
+    <section className="vidrio entrada p-5" aria-label={titulo}>
+      <h2 className="text-base font-semibold text-white">{titulo}</h2>
+      <p className="text-sm text-suave">{subtitulo}</p>
 
       <div className="mt-4 h-72">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={datos} margin={{ top: 10, right: 16, bottom: 0, left: -8 }}>
-            <CartesianGrid stroke="#e5e7eb" vertical={false} />
+            <defs>
+              {(["verde", "ambar", "rojo", "na"] as const).map((e) => (
+                <linearGradient key={e} id={`barra-${id}-${e}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={COLOR_ESTADO[e]} stopOpacity={0.95} />
+                  <stop offset="100%" stopColor={COLOR_ESTADO[e]} stopOpacity={0.25} />
+                </linearGradient>
+              ))}
+              <linearGradient id={`barra-${id}-marca`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={COLORES.azul} stopOpacity={0.95} />
+                <stop offset="100%" stopColor={COLORES.azulOscuro} stopOpacity={0.3} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid stroke={COLORES.rejilla} vertical={false} />
             <XAxis
               dataKey="nombre"
               tick={{ fontSize: 12, fill: COLORES.gris }}
               tickLine={false}
+              axisLine={{ stroke: COLORES.rejilla }}
               interval={0}
             />
             <YAxis
@@ -80,11 +100,14 @@ export default function GraficoBarras({
                 `${formatearNumero(v == null ? null : Number(v), decimales)} ${unidad}`,
                 serie,
               ]}
-              contentStyle={{ fontSize: 12, borderRadius: 6 }}
+              contentStyle={ESTILO_TOOLTIP}
+              labelStyle={ETIQUETA_TOOLTIP}
+              itemStyle={{ color: COLORES.azul }}
             />
             {meta !== undefined && (
               <ReferenceLine
                 y={meta}
+                ifOverflow="extendDomain"
                 stroke={COLORES.verde}
                 strokeDasharray="6 4"
                 label={{
@@ -98,6 +121,7 @@ export default function GraficoBarras({
             {umbral !== undefined && (
               <ReferenceLine
                 y={umbral}
+                ifOverflow="extendDomain"
                 stroke={COLORES.rojo}
                 strokeDasharray="2 4"
                 label={{
@@ -108,13 +132,20 @@ export default function GraficoBarras({
                 }}
               />
             )}
-            <Bar dataKey="valor" radius={[4, 4, 0, 0]} maxBarSize={64}>
+            <Bar
+              dataKey="valor"
+              radius={[8, 8, 0, 0]}
+              maxBarSize={64}
+              isAnimationActive={!reducido}
+              animationDuration={900}
+            >
               {datos.map((d) => (
                 <Cell
                   key={d.id}
-                  fill={d.estado ? COLOR_ESTADO[d.estado] : COLORES.azul}
-                  stroke={d.id === seleccionado ? COLORES.azulOscuro : undefined}
-                  strokeWidth={d.id === seleccionado ? 3 : 0}
+                  fill={grad(d.estado)}
+                  stroke={d.id === seleccionado ? "#ffffff" : undefined}
+                  strokeOpacity={0.85}
+                  strokeWidth={d.id === seleccionado ? 2 : 0}
                 />
               ))}
             </Bar>
@@ -122,7 +153,7 @@ export default function GraficoBarras({
         </ResponsiveContainer>
       </div>
       {noAplica.length > 0 && (
-        <p className="mt-2 text-xs text-[#5f7079]">No aplica: {noAplica.join(", ")}.</p>
+        <p className="mt-2 text-xs text-suave">No aplica: {noAplica.join(", ")}.</p>
       )}
     </section>
   );

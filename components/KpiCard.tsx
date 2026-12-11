@@ -1,9 +1,13 @@
-import { COLOR_ESTADO, ETIQUETA_ESTADO, type Estado } from "@/lib/indicadores";
+import { CLASE_PASTILLA, COLOR_ESTADO, ETIQUETA_ESTADO, type Estado } from "@/lib/indicadores";
+import NumeroAnimado from "./ui/NumeroAnimado";
 
 interface Props {
   titulo: string;
   /** Valor ya formateado (es-PE). */
   valor: string;
+  /** Si se indica, el número cuenta desde 0 hasta este valor. */
+  numero?: number | null;
+  decimales?: number;
   unidad?: string;
   /** Texto de la meta; si se omite, no se muestra la línea de meta. */
   meta?: string;
@@ -14,66 +18,65 @@ interface Props {
   seleccionado?: boolean;
   /** Si se indica, la tarjeta es un botón seleccionable. */
   onSelect?: () => void;
+  /** Posición para la entrada escalonada. */
+  indice?: number;
 }
 
 export default function KpiCard({
   titulo,
   valor,
+  numero,
+  decimales = 0,
   unidad,
   meta,
   estado,
   detalle,
   seleccionado = false,
   onSelect,
+  indice = 0,
 }: Props) {
-  const color = estado ? COLOR_ESTADO[estado] : "#0093d0";
+  const color = estado ? COLOR_ESTADO[estado] : "#3eb9e6";
   const mostrarUnidad = unidad && valor !== "N/A";
+  const animar = typeof numero === "number";
 
   const contenido = (
     <>
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-semibold leading-snug text-[#045a8f]">{titulo}</h3>
-        {estado && (
-          <span
-            className="mt-1 inline-block h-3 w-3 shrink-0 rounded-full"
-            style={{ backgroundColor: color }}
-            title={ETIQUETA_ESTADO[estado]}
-            aria-hidden
-          />
-        )}
-      </div>
+      {/* Franja de color del semáforo */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-4 top-0 h-[3px] rounded-b-full"
+        style={{ background: color, boxShadow: `0 0 14px ${color}` }}
+      />
+      <h2 className="text-sm font-semibold leading-snug text-marca-claro">{titulo}</h2>
 
-      <p className="mt-3 text-3xl font-bold tabular-nums text-slate-800">
-        {valor}
+      <p className="mt-3 text-3xl font-bold tracking-tight text-white">
+        <span className="sr-only">{`${valor}${mostrarUnidad ? ` ${unidad}` : ""}`}</span>
+        {animar ? <NumeroAnimado valor={numero} decimales={decimales} /> : <span aria-hidden="true">{valor}</span>}
         {mostrarUnidad && (
-          <span className="ml-1 text-base font-medium text-[#5f7079]">{unidad}</span>
+          <span aria-hidden="true" className="ml-1 text-base font-medium text-suave">
+            {unidad}
+          </span>
         )}
       </p>
 
-      <div className="mt-auto pt-3 text-xs text-[#5f7079]">
+      <div className="mt-auto space-y-2 pt-4 text-xs text-suave">
         {meta && (
           <p>
-            <span className="font-medium">Meta:</span> {meta}
+            <span className="font-medium text-tenue">Meta:</span> {meta}
           </p>
         )}
-        <p className="mt-1 flex items-center justify-between gap-2">
-          {estado ? (
-            <span style={{ color }} className="font-semibold">
-              {ETIQUETA_ESTADO[estado]}
-            </span>
-          ) : (
-            <span />
-          )}
-          {detalle && <span className="text-right">{detalle}</span>}
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          {estado ? <span className={CLASE_PASTILLA[estado]}>{ETIQUETA_ESTADO[estado]}</span> : <span />}
+          {detalle && <span className="text-right text-tenue">{detalle}</span>}
+        </div>
       </div>
     </>
   );
 
-  const clases = `flex h-full flex-col rounded-lg border bg-white p-4 text-left shadow-sm ${
-    seleccionado ? "border-[#0093d0] ring-2 ring-[#0093d0]" : "border-slate-200"
+  const clases = `vidrio brillo elevable entrada flex h-full flex-col overflow-hidden p-5 text-left ${
+    seleccionado ? "ring-2 ring-marca-celeste/70" : ""
   }`;
-  const estilo = { borderTopColor: color, borderTopWidth: 4 };
+  const estilo = { "--i": indice } as React.CSSProperties;
 
   if (!onSelect) {
     return (
@@ -84,13 +87,7 @@ export default function KpiCard({
   }
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-pressed={seleccionado}
-      className={`${clases} transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0093d0]`}
-      style={estilo}
-    >
+    <button type="button" onClick={onSelect} aria-pressed={seleccionado} className={clases} style={estilo}>
       {contenido}
     </button>
   );

@@ -74,7 +74,7 @@ export function MensajeAccion({ r }: { r: { ok: boolean; mensaje: string } | nul
   return (
     <p
       role={r.ok ? "status" : "alert"}
-      className={`mt-1 text-xs font-medium ${r.ok ? "text-[#2a7a58]" : "text-[#c1443a]"}`}
+      className={`mt-1 text-xs font-medium ${r.ok ? "text-ok" : "text-peligro"}`}
     >
       {r.mensaje}
     </p>

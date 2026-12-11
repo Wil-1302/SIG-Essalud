@@ -5,7 +5,7 @@ import { ESTABLECIMIENTOS, KPIS, MESES, type EstablecimientoId } from "@/data/kp
 import { HOSPITALIZACION, esHospital } from "@/data/hospitalizacion";
 import { KPI_OCUPACION, serviciosDe } from "@/lib/hospitalizacion";
 import {
-  COLOR_ESTADO,
+  CLASE_PASTILLA,
   ETIQUETA_ESTADO,
   evaluar,
   formatear,
@@ -17,8 +17,9 @@ import {
 } from "@/lib/indicadores";
 import Filtros from "./Filtros";
 import KpiCard from "./KpiCard";
-import GraficoLinea from "./GraficoLinea";
-import GraficoBarras from "./GraficoBarras";
+import { GraficoBarras, GraficoLinea } from "./GraficosDiferidos";
+import { Vacio } from "./ui/Estados";
+import { IconoInfo } from "./ui/Iconos";
 
 type Sede = Exclude<EstablecimientoId, "red">;
 
@@ -37,15 +38,16 @@ export default function Hospitalizacion() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-[#045a8f]">Hospitalización</h1>
-        <p className="text-sm text-[#5f7079]">
+        <h1 className="text-2xl font-semibold text-white sm:text-3xl">Hospitalización</h1>
+        <p className="text-sm text-suave">
           Uso de camas y estancia por servicio · Noviembre 2026 · {est.nombre}
         </p>
       </div>
 
-      <p className="rounded-md border border-[#0093d0]/30 bg-[#e7f5fc] px-3 py-2 text-sm text-[#045a8f]">
-        ℹ Los datos de esta página son locales (demostrativos) y se conectarán a la base de
-        datos en el siguiente paso.
+      <p className="vidrio flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-suave">
+        <IconoInfo className="h-4 w-4 shrink-0 text-marca-celeste" />
+        Los datos de esta página son locales (demostrativos) y se conectarán a la base de datos
+        en el siguiente paso.
       </p>
 
       <Filtros
@@ -55,13 +57,10 @@ export default function Hospitalizacion() {
       {esHospital(sede) ? (
         <ContenidoHospital sede={sede} corto={est.corto} />
       ) : (
-        <div className="rounded-lg border border-dashed border-[#0093d0]/50 bg-[#e7f5fc] p-10 text-center text-[#045a8f]">
-          <p className="text-lg font-semibold">Este establecimiento no tiene hospitalización</p>
-          <p className="mt-1 text-sm text-[#5f7079]">
-            Los CAP y postas médicas brindan atención ambulatoria; los pacientes que requieren
-            internamiento se refieren al Hospital II Pasco o al Hospital I Oxapampa.
-          </p>
-        </div>
+        <Vacio titulo="Este establecimiento no tiene hospitalización">
+          Los CAP y postas médicas brindan atención ambulatoria; los pacientes que requieren
+          internamiento se refieren al Hospital II Pasco o al Hospital I Oxapampa.
+        </Vacio>
       )}
     </div>
   );
@@ -79,10 +78,12 @@ function ContenidoHospital({ sede, corto }: { sede: keyof typeof HOSPITALIZACION
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           titulo={KPI_OCUPACION.nombre}
           valor={formatear(KPI_OCUPACION, ocupacion)}
+          numero={ocupacion}
+          decimales={KPI_OCUPACION.decimales}
           unidad={KPI_OCUPACION.unidad}
           meta={metaTexto(KPI_OCUPACION)}
           estado={evaluar(KPI_OCUPACION, ocupacion)}
@@ -91,6 +92,9 @@ function ContenidoHospital({ sede, corto }: { sede: keyof typeof HOSPITALIZACION
         <KpiCard
           titulo={KPI_ESTANCIA.nombre}
           valor={formatear(KPI_ESTANCIA, estancia)}
+          numero={estancia}
+          decimales={KPI_ESTANCIA.decimales}
+          indice={1}
           unidad={KPI_ESTANCIA.unidad}
           meta={metaTexto(KPI_ESTANCIA)}
           estado={evaluar(KPI_ESTANCIA, estancia)}
@@ -99,6 +103,8 @@ function ContenidoHospital({ sede, corto }: { sede: keyof typeof HOSPITALIZACION
         <KpiCard
           titulo="Camas disponibles hoy"
           valor={formatearNumero(datos.camasDisponiblesHoy)}
+          numero={datos.camasDisponiblesHoy}
+          indice={2}
           unidad="camas"
           detalle={`de ${formatearNumero(totalCamas)} camas`}
         />
@@ -106,54 +112,48 @@ function ContenidoHospital({ sede, corto }: { sede: keyof typeof HOSPITALIZACION
           titulo="Ingresos / egresos del mes"
           valor={`${formatearNumero(datos.ingresosMes)} / ${formatearNumero(datos.egresosMes)}`}
           detalle="pacientes"
+          indice={3}
         />
       </div>
 
-      <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="p-4">
-          <h2 className="text-base font-semibold text-[#045a8f]">Camas por servicio</h2>
-          <p className="text-sm text-[#5f7079]">
+      <section className="vidrio entrada overflow-hidden" aria-labelledby="titulo-camas">
+        <div className="p-5">
+          <h2 id="titulo-camas" className="text-base font-semibold text-white">Camas por servicio</h2>
+          <p className="text-sm text-suave">
             Camas ocupadas = promedio diario del mes · semáforo según meta de ocupación (
             {metaTexto(KPI_OCUPACION)})
           </p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
-            <thead className="bg-[#e7f5fc] text-left text-xs uppercase tracking-wide text-[#045a8f]">
+        <div className="tabla-contenedor rounded-none">
+          <table className="tabla min-w-[560px]">
+            <thead>
               <tr>
-                <th className="px-4 py-2 font-semibold">Servicio</th>
-                <th className="px-4 py-2 text-right font-semibold">Camas totales</th>
-                <th className="px-4 py-2 text-right font-semibold">Ocupadas</th>
-                <th className="px-4 py-2 text-right font-semibold">% ocupación</th>
-                <th className="px-4 py-2 text-right font-semibold">Estancia prom. (días)</th>
+                <th scope="col">Servicio</th>
+                <th scope="col" style={{ textAlign: "right" }}>Camas totales</th>
+                <th scope="col" style={{ textAlign: "right" }}>Ocupadas</th>
+                <th scope="col" style={{ textAlign: "right" }}>% ocupación</th>
+                <th scope="col" style={{ textAlign: "right" }}>Estancia prom. (días)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 tabular-nums">
+            <tbody className="tabular-nums">
               {servicios.map((s) => (
                 <tr key={s.nombre}>
-                  <td className="px-4 py-2 font-medium text-slate-800">{s.nombre}</td>
+                  <td className="font-medium text-white">{s.nombre}</td>
                   {s.camasTotales === 0 ? (
-                    <td colSpan={4} className="px-4 py-2 text-right text-[#5f7079]">
+                    <td colSpan={4} className="text-right text-suave">
                       Sin servicio en este establecimiento
                     </td>
                   ) : (
                     <>
-                      <td className="px-4 py-2 text-right">{formatearNumero(s.camasTotales)}</td>
-                      <td className="px-4 py-2 text-right">{formatearNumero(s.camasOcupadas)}</td>
-                      <td className="px-4 py-2 text-right">
-                        <span
-                          className="inline-flex items-center gap-2"
-                          title={ETIQUETA_ESTADO[s.estado]}
-                        >
+                      <td className="text-right">{formatearNumero(s.camasTotales)}</td>
+                      <td className="text-right">{formatearNumero(s.camasOcupadas)}</td>
+                      <td className="text-right">
+                        <span className={CLASE_PASTILLA[s.estado]} title={ETIQUETA_ESTADO[s.estado]}>
                           {formatearNumero(s.pct, 1)} %
-                          <span
-                            className="h-2.5 w-2.5 rounded-full"
-                            style={{ backgroundColor: COLOR_ESTADO[s.estado] }}
-                            aria-label={ETIQUETA_ESTADO[s.estado]}
-                          />
+                          <span className="sr-only"> ({ETIQUETA_ESTADO[s.estado]})</span>
                         </span>
                       </td>
-                      <td className="px-4 py-2 text-right">
+                      <td className="text-right">
                         {formatearNumero(s.estanciaPromedio, 1)}
                       </td>
                     </>
@@ -161,13 +161,13 @@ function ContenidoHospital({ sede, corto }: { sede: keyof typeof HOSPITALIZACION
                 </tr>
               ))}
             </tbody>
-            <tfoot className="border-t-2 border-slate-200 font-semibold tabular-nums">
+            <tfoot className="font-semibold tabular-nums text-white [&_td]:border-t [&_td]:border-white/15 [&_td]:px-3 [&_td]:py-2.5">
               <tr>
-                <td className="px-4 py-2">Total</td>
-                <td className="px-4 py-2 text-right">{formatearNumero(totalCamas)}</td>
-                <td className="px-4 py-2 text-right">{formatearNumero(totalOcupadas)}</td>
-                <td className="px-4 py-2 text-right">{formatearNumero(pctTotal, 1)} %</td>
-                <td className="px-4 py-2 text-right">{formatear(KPI_ESTANCIA, estancia)}</td>
+                <td>Total</td>
+                <td className="text-right">{formatearNumero(totalCamas)}</td>
+                <td className="text-right">{formatearNumero(totalOcupadas)}</td>
+                <td className="text-right">{formatearNumero(pctTotal, 1)} %</td>
+                <td className="text-right">{formatear(KPI_ESTANCIA, estancia)}</td>
               </tr>
             </tfoot>
           </table>

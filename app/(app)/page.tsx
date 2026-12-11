@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import Tablero from "@/components/Tablero";
-import { Cargando, ErrorDatos } from "@/components/ui/Estados";
+import { ErrorDatos, EsqueletoTablero } from "@/components/ui/Estados";
 import { obtenerDatosIndicadores } from "@/lib/datos";
 import { obtenerSesion } from "@/lib/sesion";
 
 export default function Page() {
   return (
-    <Suspense fallback={<Cargando texto="Cargando indicadores…" />}>
+    <Suspense fallback={<EsqueletoTablero />}>
       <ContenidoTablero />
     </Suspense>
   );

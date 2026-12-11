@@ -16,8 +16,8 @@ export default function Page() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-[#045a8f]">Administración</h1>
-        <p className="text-sm text-[#5f7079]">
+        <h1 className="text-2xl font-semibold text-white sm:text-3xl">Administración</h1>
+        <p className="text-sm text-suave">
           Usuarios y perfiles de acceso, metas de los indicadores y registro de auditoría.
         </p>
       </div>

@@ -1,4 +1,4 @@
-import { COLOR_ESTADO } from "@/lib/indicadores";
+import { CLASE_PASTILLA } from "@/lib/indicadores";
 import type { ColumnaReporte, Orden } from "@/lib/reportes";
 
 interface Props<F> {
@@ -9,6 +9,8 @@ interface Props<F> {
   orden: Orden;
   onOrdenar: (col: string) => void;
   mensajeVacio?: string;
+  /** Descripción para lectores de pantalla. */
+  titulo?: string;
 }
 
 export default function TablaReporte<F>({
@@ -18,11 +20,13 @@ export default function TablaReporte<F>({
   orden,
   onOrdenar,
   mensajeVacio = "No hay resultados con los filtros aplicados.",
+  titulo,
 }: Props<F>) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm print:overflow-visible print:shadow-none">
-      <table className="w-full min-w-[640px] text-sm print:min-w-0 print:text-xs">
-        <thead className="bg-[#e7f5fc] text-xs uppercase tracking-wide text-[#045a8f]">
+    <div className="vidrio tabla-contenedor print:shadow-none">
+      <table className="tabla min-w-[640px] print:min-w-0 print:text-xs">
+        {titulo && <caption className="sr-only">{titulo}</caption>}
+        <thead>
           <tr>
             {columnas.map((c) => {
               const activa = orden.col === c.id;
@@ -31,17 +35,18 @@ export default function TablaReporte<F>({
                   key={c.id}
                   scope="col"
                   aria-sort={activa ? (orden.asc ? "ascending" : "descending") : "none"}
-                  className={`px-3 py-2 font-semibold ${c.numerica ? "text-right" : "text-left"}`}
+                  className={c.numerica ? "text-right" : "text-left"}
+                  style={{ textAlign: c.numerica ? "right" : "left" }}
                 >
                   <button
                     type="button"
                     onClick={() => onOrdenar(c.id)}
-                    className={`inline-flex items-center gap-1 uppercase hover:text-[#0093d0] ${
+                    className={`inline-flex items-center gap-1 rounded uppercase transition-colors hover:text-white ${
                       c.numerica ? "flex-row-reverse" : ""
                     }`}
                   >
                     {c.titulo}
-                    <span aria-hidden className={`print:hidden ${activa ? "" : "opacity-30"}`}>
+                    <span aria-hidden="true" className={`print:hidden ${activa ? "text-marca-celeste" : "opacity-30"}`}>
                       {activa && orden.asc ? "▲" : "▼"}
                     </span>
                   </button>
@@ -50,26 +55,14 @@ export default function TablaReporte<F>({
             })}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 tabular-nums">
+        <tbody className="tabular-nums">
           {filas.map((f) => (
             <tr key={claveFila(f)} className="break-inside-avoid">
               {columnas.map((c) => {
                 const estado = c.semaforo?.(f);
                 return (
-                  <td
-                    key={c.id}
-                    className={`px-3 py-2 ${c.numerica ? "text-right" : "text-left"}`}
-                  >
-                    {estado ? (
-                      <span
-                        className="inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold text-white [print-color-adjust:exact]"
-                        style={{ backgroundColor: COLOR_ESTADO[estado] }}
-                      >
-                        {c.texto(f)}
-                      </span>
-                    ) : (
-                      c.texto(f)
-                    )}
+                  <td key={c.id} className={c.numerica ? "text-right" : "text-left"}>
+                    {estado ? <span className={CLASE_PASTILLA[estado]}>{c.texto(f)}</span> : c.texto(f)}
                   </td>
                 );
               })}
@@ -77,7 +70,7 @@ export default function TablaReporte<F>({
           ))}
           {filas.length === 0 && (
             <tr>
-              <td colSpan={columnas.length} className="px-4 py-8 text-center text-[#5f7079]">
+              <td colSpan={columnas.length} className="py-10 text-center text-suave">
                 {mensajeVacio}
               </td>
             </tr>

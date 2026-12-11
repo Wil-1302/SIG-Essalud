@@ -23,7 +23,8 @@ El sistema muestra, en un tablero de indicadores, información para la toma de d
 - [Next.js](https://nextjs.org) 16 (App Router) + React 19
 - TypeScript
 - Tailwind CSS 4
-- [Recharts](https://recharts.org) para los gráficos
+- [Recharts](https://recharts.org) para los gráficos (cargados de forma diferida)
+- Pruebas: [Vitest](https://vitest.dev) (unitarias) y [Playwright](https://playwright.dev) + axe-core (extremo a extremo y accesibilidad)
 - [Supabase](https://supabase.com): autenticación (correo y contraseña) y base de datos PostgreSQL con Row Level Security.
 - Tablero y Reportes de indicadores leen de Supabase. Hospitalización y Farmacia usan todavía datos locales de `/data` (se conectarán en el siguiente paso).
 
@@ -48,9 +49,16 @@ Las reglas se aplican en la base de datos (RLS) y en el servidor, no solo en el 
 
 Para Vercel, agregue las mismas dos variables en *Project Settings → Environment Variables* y vuelva a desplegar.
 
+## Diseño
+
+- Identidad visual tomada del logo de EsSalud (`public/logo-essalud.avif`, copia sin modificar): azul institucional `#1284bf` y celeste `#3eb9e6`, definidos como variables en `app/globals.css` (`@theme`).
+- El logo tiene fondo blanco sólido, por eso se muestra sobre una pastilla blanca; el margen se recorta solo con CSS. El favicon (`app/icon.png`) es un recorte del pictograma.
+- Tema oscuro con vidrio translúcido (con respaldo sólido si el navegador no soporta `backdrop-filter`), aurora animada y barra lateral contraíble.
+- Rendimiento: solo se animan `transform` y `opacity`; se respeta `prefers-reduced-motion`; fuente del sistema (sin descargas); gráficos con carga diferida.
+
 ## Ejecutar en local
 
-Requisitos: [Node.js](https://nodejs.org) 20.9 o superior.
+Requisitos: [Node.js](https://nodejs.org) 22 o superior (lo exige Vitest 5).
 
 ```bash
 npm install
@@ -65,6 +73,9 @@ Otros comandos:
 npm run build   # compila la versión de producción
 npm start       # sirve la versión compilada
 npm run lint    # revisa el código
+npm test        # pruebas unitarias (Vitest)
+npm run test:e2e  # pruebas de extremo a extremo (Playwright, usa Google Chrome instalado)
+npm run check   # lint + tipos + pruebas unitarias + compilación
 npm run semilla # regenera los datos semilla de supabase/schema.sql desde data/kpis.ts
 ```
 
@@ -79,6 +90,7 @@ lib/          Semáforo, sesión, lectura de datos, clientes de Supabase y expor
 proxy.ts      Exige sesión en todas las rutas (en Next.js 16 el "middleware" se llama proxy)
 supabase/     schema.sql para el SQL Editor de Supabase
 scripts/      Generador de datos semilla
+tests/        Pruebas unitarias (tests/unit) y E2E (tests/e2e)
 ```
 
 ## Sobre los datos

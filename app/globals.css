@@ -1,21 +1,586 @@
 @import "tailwindcss";
 
-@theme inline {
+/* =====================================================================
+   SIG EsSalud – sistema de diseño
+   Paleta de marca extraída del logo de EsSalud (public/logo-essalud.avif):
+     azul institucional #1284bf · celeste #3eb9e6
+   Los tonos marino del fondo se derivan del azul institucional.
+   Regla de rendimiento: solo se animan transform y opacity.
+   ===================================================================== */
+
+@theme {
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Marca (logo) */
+  --color-marca: #1284bf;
+  --color-marca-celeste: #3eb9e6;
+  --color-marca-claro: #9fdcf3;
+
+  /* Fondo marino profundo (derivado del azul de marca) */
+  --color-fondo: #040b1a;
+  --color-fondo-2: #071a35;
+  --color-marino: #0b2a4f;
+
+  /* Texto sobre vidrio oscuro (contraste AA ≥ 4.5:1) */
+  --color-texto: #eaf3fc;
+  --color-suave: #b4c6da;
+  --color-tenue: #8fa6bf;
+
+  /* Semáforo para fondo oscuro */
+  --color-ok: #3ecf8e;
+  --color-alerta: #f5b942;
+  --color-peligro: #ff7f70;
+  --color-na: #9aabbe;
+}
+
+:root {
+  color-scheme: dark;
+  --ancho-sidebar: 15rem;
+  --blur-vidrio: 16px;
+}
+
+html[data-sidebar="colapsada"] {
+  --ancho-sidebar: 4.75rem;
 }
 
 body {
   font-family: var(--font-sans);
+  background: var(--color-fondo);
+  color: var(--color-texto);
 }
 
-/* Impresión / PDF (página Reportes) */
+/* Foco visible en todos los controles */
+:focus-visible {
+  outline: 2px solid var(--color-marca-celeste);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: rgb(62 185 230 / 0.35);
+}
+
+/* Opciones de <select> legibles en tema oscuro */
+option {
+  background: #0b2140;
+  color: var(--color-texto);
+}
+
+/* ---------------------------------------------------------------------
+   Fondo "aurora": manchas de color con degradados radiales (sin filtro
+   blur, más barato) que se mueven muy lento con transform.
+   --------------------------------------------------------------------- */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 50% -10%, #0b2a4f 0%, transparent 60%),
+    linear-gradient(180deg, #061430 0%, #040b1a 100%);
+  pointer-events: none;
+}
+
+.blob {
+  position: absolute;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 50%;
+  opacity: 0.55;
+  will-change: transform;
+  animation: deriva 38s ease-in-out infinite alternate;
+}
+
+.blob-1 {
+  top: -25vmax;
+  left: -15vmax;
+  background: radial-gradient(circle, rgb(18 132 191 / 0.55) 0%, transparent 65%);
+}
+
+.blob-2 {
+  top: 10vmax;
+  right: -25vmax;
+  background: radial-gradient(circle, rgb(62 185 230 / 0.35) 0%, transparent 65%);
+  animation-duration: 46s;
+  animation-delay: -12s;
+}
+
+.blob-3 {
+  bottom: -30vmax;
+  left: 20vmax;
+  background: radial-gradient(circle, rgb(40 90 200 / 0.4) 0%, transparent 65%);
+  animation-duration: 54s;
+  animation-delay: -25s;
+}
+
+@keyframes deriva {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(6vmax, 4vmax, 0) scale(1.08); }
+  100% { transform: translate3d(-4vmax, 7vmax, 0) scale(0.95); }
+}
+
+/* Clases propias en la capa "components": las utilidades de Tailwind
+   (fixed, md:hidden, rounded-none…) pueden sobrescribirlas. */
+@layer components {
+  /* ---------------------------------------------------------------------
+     Vidrio (glassmorphism) con respaldo sólido
+     --------------------------------------------------------------------- */
+  .vidrio {
+    position: relative;
+    background: rgb(14 36 70 / 0.55);
+    -webkit-backdrop-filter: blur(var(--blur-vidrio)) saturate(140%);
+    backdrop-filter: blur(var(--blur-vidrio)) saturate(140%);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: 1rem;
+    box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .vidrio {
+      background: rgb(10 28 56 / 0.94);
+    }
+  }
+
+  /* Brillo celeste al pasar el cursor: capa con opacidad animada */
+  .brillo::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: 0 0 0 1px rgb(62 185 230 / 0.55), 0 0 28px -4px rgb(62 185 230 / 0.45);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  .brillo:hover::after,
+  .brillo:focus-visible::after,
+  .brillo[aria-pressed="true"]::after {
+    opacity: 1;
+  }
+
+  /* Elevación sutil al pasar el cursor */
+  .elevable {
+    transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .elevable:hover {
+    transform: translateY(-3px);
+  }
+
+  /* ---------------------------------------------------------------------
+     Animaciones de entrada
+     --------------------------------------------------------------------- */
+  .entrada {
+    animation: entrada 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 55ms);
+  }
+
+  @keyframes entrada {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  /* Variante sin opacidad para el contenido principal (candidato a LCP):
+     Chrome no cuenta como LCP elementos pintados con opacidad 0. */
+  .entrada-lcp {
+    animation: entrada-lcp 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 55ms);
+  }
+
+  @keyframes entrada-lcp {
+    from {
+      transform: translateY(16px);
+    }
+  }
+
+  .pagina {
+    animation: pagina 0.4s ease-out both;
+  }
+
+  @keyframes pagina {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  /* Esqueleto de carga con destello */
+  .esqueleto {
+    position: relative;
+    overflow: hidden;
+    background: rgb(255 255 255 / 0.06);
+    border-radius: 0.75rem;
+  }
+
+  .esqueleto::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.08), transparent);
+    transform: translateX(-100%);
+    animation: destello 1.4s ease-in-out infinite;
+  }
+
+  @keyframes destello {
+    to { transform: translateX(100%); }
+  }
+
+  /* ---------------------------------------------------------------------
+     Controles
+     --------------------------------------------------------------------- */
+  .boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.65rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+
+  .boton:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  .boton:active:not(:disabled) {
+    transform: translateY(0) scale(0.97);
+  }
+
+  .boton:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  .boton-primario {
+    color: #fff;
+    background: linear-gradient(135deg, #0f6fa3 0%, #1284bf 45%, #2aa3d8 100%);
+    box-shadow: 0 6px 20px -6px rgb(18 132 191 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.2);
+  }
+
+  .boton-secundario {
+    color: var(--color-texto);
+    background: rgb(255 255 255 / 0.06);
+    border: 1px solid rgb(255 255 255 / 0.16);
+  }
+
+  .campo {
+    width: 100%;
+    border-radius: 0.65rem;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    background: rgb(255 255 255 / 0.06);
+    color: var(--color-texto);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .campo::placeholder {
+    color: var(--color-tenue);
+  }
+
+  .campo:focus {
+    outline: 2px solid var(--color-marca-celeste);
+    outline-offset: 1px;
+    border-color: transparent;
+  }
+
+  .campo:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .campo[aria-invalid="true"] {
+    border-color: var(--color-peligro);
+  }
+
+  .etiqueta {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-suave);
+  }
+
+  /* ---------------------------------------------------------------------
+     Tablas: encabezado fijo, hover luminoso y deslizamiento de luz
+     --------------------------------------------------------------------- */
+  .tabla-contenedor {
+    max-height: 70vh;
+    overflow: auto;
+    border-radius: 1rem;
+  }
+
+  .tabla {
+    width: 100%;
+    font-size: 0.875rem;
+    border-collapse: separate;
+    border-spacing: 0;
+    contain: paint; /* el destello no amplía el área desplazable */
+  }
+
+  .tabla thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: rgb(9 27 54 / 0.97);
+    color: var(--color-marca-claro);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  }
+
+  .tabla td {
+    position: relative;
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.06);
+  }
+
+  .tabla tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .tabla tbody td::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(62 185 230 / 0.08);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+  }
+
+  .tabla tbody tr:hover td::before {
+    opacity: 1;
+  }
+
+  .tabla tbody td:first-child::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+    width: 14rem;
+    background: linear-gradient(90deg, transparent, rgb(159 220 243 / 0.12), transparent);
+    opacity: 0;
+    transform: translateX(-14rem);
+    pointer-events: none;
+  }
+
+  .tabla tbody tr:hover td:first-child::after {
+    animation: barrido 0.9s ease-out;
+  }
+
+  @keyframes barrido {
+    0% { opacity: 0; transform: translateX(-14rem); }
+    20% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(80rem); }
+  }
+
+  /* Etiquetas de estado tipo "pill" con punto de color */
+  .pastilla {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .pastilla::before {
+    content: "";
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  .pastilla-verde { color: var(--color-ok); background: rgb(62 207 142 / 0.12); border-color: rgb(62 207 142 / 0.35); }
+  .pastilla-ambar { color: var(--color-alerta); background: rgb(245 185 66 / 0.12); border-color: rgb(245 185 66 / 0.35); }
+  .pastilla-rojo { color: var(--color-peligro); background: rgb(255 127 112 / 0.12); border-color: rgb(255 127 112 / 0.35); }
+  .pastilla-na { color: var(--color-na); background: rgb(154 171 190 / 0.1); border-color: rgb(154 171 190 / 0.3); }
+}
+
+/* ---------------------------------------------------------------------
+   Pantallas pequeñas: menos blur y menos manchas animadas
+   --------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  :root {
+    --blur-vidrio: 8px;
+  }
+  .blob-3 {
+    display: none;
+  }
+  .blob {
+    animation-duration: 70s;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Movimiento reducido: sin animaciones de movimiento
+   --------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .blob,
+  .esqueleto::after {
+    animation: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Impresión / PDF (página Reportes): papel blanco y texto oscuro
+   --------------------------------------------------------------------- */
 @page {
   size: A4 landscape;
   margin: 1.2cm;
 }
 
 @media print {
-  thead {
-    display: table-header-group; /* repite el encabezado de la tabla en cada hoja */
+  :root {
+    color-scheme: light;
+  }
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .aurora,
+  .no-imprimir {
+    display: none !important;
+  }
+  *:not(.pastilla):not(.pastilla *) {
+    color: #111 !important;
+    text-shadow: none !important;
+  }
+  .vidrio {
+    background: #fff !important;
+    border-color: #ccc !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .tabla-contenedor {
+    max-height: none;
+    overflow: visible;
+  }
+  .tabla thead {
+    display: table-header-group; /* repite el encabezado en cada hoja */
+  }
+  .tabla thead th {
+    position: static;
+    background: #eef4f9 !important;
+  }
+  .tabla td {
+    border-bottom-color: #ddd;
+  }
+  .pastilla {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .pastilla-verde { color: #1d6b47 !important; }
+  .pastilla-ambar { color: #8a5a00 !important; }
+  .pastilla-rojo { color: #a3271b !important; }
+  .pastilla-na { color: #555 !important; }
+}
+
+/* ---------------------------------------------------------------------
+   Barra lateral colapsable (el ancho cambia sin animarse; solo se
+   animan transform/opacity del indicador y del menú móvil)
+   --------------------------------------------------------------------- */
+.con-sidebar {
+  padding-top: 3.5rem; /* barra superior móvil */
+}
+
+@media (min-width: 768px) {
+  .con-sidebar {
+    padding-top: 0;
+    padding-left: var(--ancho-sidebar);
+  }
+  html[data-sidebar="colapsada"] .solo-expandida {
+    display: none !important;
+  }
+  html:not([data-sidebar="colapsada"]) .solo-colapsada {
+    display: none !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .solo-colapsada {
+    display: none !important;
+  }
+}
+
+@media print {
+  .con-sidebar {
+    padding: 0 !important;
+  }
+}
+
+/* Anillos decorativos del login (solo transform) */
+.anillos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.anillos span {
+  position: absolute;
+  left: 55%;
+  top: 50%;
+  width: 34rem;
+  height: 34rem;
+  margin: -17rem 0 0 -17rem;
+  border-radius: 50%;
+  border: 1px solid rgb(62 185 230 / 0.18);
+  box-shadow: inset 0 0 60px -20px rgb(62 185 230 / 0.25);
+  animation: giro 60s linear infinite;
+}
+
+.anillos span:nth-child(2) {
+  width: 46rem;
+  height: 46rem;
+  margin: -23rem 0 0 -23rem;
+  border-style: dashed;
+  border-color: rgb(159 220 243 / 0.12);
+  animation-duration: 90s;
+  animation-direction: reverse;
+}
+
+.anillos span:nth-child(3) {
+  width: 22rem;
+  height: 22rem;
+  margin: -11rem 0 0 -11rem;
+  border-color: rgb(18 132 191 / 0.35);
+  animation-duration: 45s;
+}
+
+@keyframes giro {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px) {
+  .anillos span:nth-child(2) {
+    display: none;
   }
 }

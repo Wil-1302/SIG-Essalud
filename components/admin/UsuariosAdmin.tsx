@@ -6,7 +6,7 @@ import { ROLES, type Establecimiento, type Rol } from "@/lib/tipos";
 import { MensajeAccion, type UsuarioAdmin } from "./PanelAdministracion";
 
 const campo =
-  "w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm focus:border-[#0093d0] focus:outline-none focus:ring-2 focus:ring-[#0093d0]/30 disabled:bg-slate-100 disabled:text-slate-500";
+  "campo h-9 py-1.5";
 
 interface Props {
   yo: string;
@@ -17,8 +17,8 @@ interface Props {
 export default function UsuariosAdmin({ yo, usuarios, establecimientos }: Props) {
   return (
     <section className="space-y-3">
-      <div className="rounded-lg border border-[#0093d0]/30 bg-[#e7f5fc] p-4 text-sm text-slate-700">
-        <p className="font-semibold text-[#045a8f]">¿Cómo dar de alta a un usuario?</p>
+      <div className="vidrio border-marca-celeste/25 p-4 text-sm text-suave">
+        <p className="font-semibold text-white">¿Cómo dar de alta a un usuario?</p>
         <p className="mt-1">
           Las altas se hacen en el panel de Supabase: <strong>Authentication → Users → Add user →
           Create new user</strong> (marque <em>Auto Confirm User</em>). Al crearlo aparece aquí con
@@ -27,19 +27,19 @@ export default function UsuariosAdmin({ yo, usuarios, establecimientos }: Props)
         </p>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-        <table className="w-full min-w-[860px] text-sm">
-          <thead className="bg-[#e7f5fc] text-left text-xs uppercase tracking-wide text-[#045a8f]">
+      <div className="vidrio tabla-contenedor entrada">
+        <table className="tabla min-w-[860px]">
+          <thead>
             <tr>
-              <th className="px-3 py-2 font-semibold">Nombre</th>
-              <th className="px-3 py-2 font-semibold">Correo</th>
-              <th className="px-3 py-2 font-semibold">Rol</th>
-              <th className="px-3 py-2 font-semibold">Establecimiento</th>
-              <th className="px-3 py-2 font-semibold">Estado</th>
-              <th className="px-3 py-2 font-semibold" />
+              <th scope="col">Nombre</th>
+              <th scope="col">Correo</th>
+              <th scope="col">Rol</th>
+              <th scope="col">Establecimiento</th>
+              <th scope="col">Estado</th>
+              <th scope="col"><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody>
             {usuarios.map((u) => (
               <FilaUsuario
                 // Clave estable: tras guardar, la fila conserva el mensaje de resultado.
@@ -51,7 +51,7 @@ export default function UsuariosAdmin({ yo, usuarios, establecimientos }: Props)
             ))}
             {usuarios.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-[#5f7079]">
+                <td colSpan={6} className="py-10 text-center text-suave">
                   No hay usuarios registrados.
                 </td>
               </tr>
@@ -94,13 +94,13 @@ function FilaUsuario({
     });
 
   return (
-    <tr className={activo ? "" : "bg-slate-50 text-slate-500"}>
-      <td className="px-3 py-2 font-medium">
+    <tr className={activo ? "" : "opacity-60"}>
+      <td className="font-medium">
         {usuario.nombre}
-        {esYo && <span className="ml-1 text-xs font-normal text-[#5f7079]">(usted)</span>}
+        {esYo && <span className="ml-1 text-xs font-normal text-suave">(usted)</span>}
       </td>
-      <td className="px-3 py-2">{usuario.correo ?? "—"}</td>
-      <td className="px-3 py-2">
+      <td >{usuario.correo ?? "—"}</td>
+      <td >
         <select
           aria-label={`Rol de ${usuario.nombre}`}
           value={rol}
@@ -116,7 +116,7 @@ function FilaUsuario({
           ))}
         </select>
       </td>
-      <td className="px-3 py-2">
+      <td >
         <select
           aria-label={`Establecimiento de ${usuario.nombre}`}
           value={est}
@@ -132,7 +132,7 @@ function FilaUsuario({
           ))}
         </select>
       </td>
-      <td className="px-3 py-2">
+      <td >
         <label
           className="inline-flex items-center gap-2"
           title={esYo ? "No puede desactivar su propia cuenta" : undefined}
@@ -142,19 +142,19 @@ function FilaUsuario({
             checked={activo}
             onChange={(e) => setActivo(e.target.checked)}
             disabled={esYo || guardando}
-            className="h-4 w-4 accent-[#2a7a58]"
+            className="h-4 w-4 accent-ok"
           />
-          <span className={activo ? "text-[#2a7a58]" : "text-[#c1443a]"}>
+          <span className={activo ? "text-ok" : "text-peligro"}>
             {activo ? "Activo" : "Inactivo"}
           </span>
         </label>
       </td>
-      <td className="px-3 py-2">
+      <td >
         <button
           type="button"
           onClick={guardar}
           disabled={!cambiado || guardando}
-          className="rounded-md bg-[#045a8f] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#0093d0] disabled:cursor-not-allowed disabled:opacity-40"
+          className="boton boton-primario px-3 py-1.5 text-xs"
         >
           {guardando ? "Guardando…" : "Guardar"}
         </button>

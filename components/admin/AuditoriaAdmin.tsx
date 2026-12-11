@@ -64,43 +64,43 @@ export default function AuditoriaAdmin({ eventos, establecimientos }: Props) {
 
   return (
     <section className="space-y-3">
-      <p className="text-sm text-[#5f7079]">
+      <p className="text-sm text-suave">
         Últimos {eventos.length} eventos (máximo 100), del más reciente al más antiguo. Hora de Lima.
         Los eventos hechos directamente en Supabase aparecen con usuario “Sistema”.
       </p>
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-        <table className="w-full min-w-[760px] text-sm">
-          <thead className="bg-[#e7f5fc] text-left text-xs uppercase tracking-wide text-[#045a8f]">
+      <div className="vidrio tabla-contenedor entrada">
+        <table className="tabla min-w-[760px]">
+          <thead>
             <tr>
-              <th className="px-3 py-2 font-semibold">Fecha</th>
-              <th className="px-3 py-2 font-semibold">Usuario</th>
-              <th className="px-3 py-2 font-semibold">Acción</th>
-              <th className="px-3 py-2 font-semibold">Detalle</th>
+              <th scope="col">Fecha</th>
+              <th scope="col">Usuario</th>
+              <th scope="col">Acción</th>
+              <th scope="col">Detalle</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody>
             {eventos.map((e) => (
               <tr key={e.id} className="align-top">
-                <td className="whitespace-nowrap px-3 py-2 tabular-nums">
+                <td className="whitespace-nowrap tabular-nums">
                   {formatoFecha.format(new Date(e.fecha))}
                 </td>
-                <td className="px-3 py-2">
+                <td >
                   {e.usuario ? (
                     <>
                       <span className="font-medium">{e.usuario.nombre}</span>
-                      <span className="block text-xs text-[#5f7079]">{e.usuario.correo}</span>
+                      <span className="block text-xs text-suave">{e.usuario.correo}</span>
                     </>
                   ) : (
-                    <span className="text-[#5f7079]">Sistema</span>
+                    <span className="text-suave">Sistema</span>
                   )}
                 </td>
-                <td className="whitespace-nowrap px-3 py-2">{ACCIONES[e.accion] ?? e.accion}</td>
-                <td className="px-3 py-2 text-[#5f7079]">{describir(e, nombreEst)}</td>
+                <td className="whitespace-nowrap">{ACCIONES[e.accion] ?? e.accion}</td>
+                <td className="text-suave">{describir(e, nombreEst)}</td>
               </tr>
             ))}
             {eventos.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-[#5f7079]">
+                <td colSpan={4} className="py-10 text-center text-suave">
                   Aún no hay eventos registrados.
                 </td>
               </tr>

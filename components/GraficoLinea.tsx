@@ -1,9 +1,10 @@
 "use client";
 
+import { useId } from "react";
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -11,7 +12,9 @@ import {
   YAxis,
 } from "recharts";
 import { COLORES, formatear, formatearMeta } from "@/lib/indicadores";
+import { useMovimientoReducido } from "@/lib/movimiento";
 import type { Indicador } from "@/lib/tipos";
+import { ESTILO_TOOLTIP, ETIQUETA_TOOLTIP } from "./graficos-estilo";
 
 interface Props {
   indicador: Indicador;
@@ -32,21 +35,38 @@ export default function GraficoLinea({
   titulo = "Evolución mensual",
   mensajeNoAplica = "Este indicador no aplica al establecimiento seleccionado.",
 }: Props) {
+  const id = useId().replace(/:/g, "");
+  const reducido = useMovimientoReducido();
   const datos = serie ? meses.map((mes, i) => ({ mes, valor: serie[i] ?? null })) : [];
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-      <h2 className="text-base font-semibold text-[#045a8f]">{titulo}</h2>
-      <p className="text-sm text-[#5f7079]">
+    <section className="vidrio entrada p-5" aria-label={`${titulo}: ${indicador.nombre}`}>
+      <h2 className="text-base font-semibold text-white">{titulo}</h2>
+      <p className="text-sm text-suave">
         {indicador.nombre} · {establecimiento} ({indicador.unidad})
       </p>
 
       <div className="mt-4 h-72">
         {serie ? (
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={datos} margin={{ top: 10, right: 16, bottom: 0, left: -8 }}>
-              <CartesianGrid stroke="#e5e7eb" vertical={false} />
-              <XAxis dataKey="mes" tick={{ fontSize: 12, fill: COLORES.gris }} tickLine={false} />
+            <AreaChart data={datos} margin={{ top: 10, right: 16, bottom: 0, left: -8 }}>
+              <defs>
+                <linearGradient id={`area-${id}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={COLORES.azul} stopOpacity={0.45} />
+                  <stop offset="100%" stopColor={COLORES.azulOscuro} stopOpacity={0} />
+                </linearGradient>
+                <linearGradient id={`trazo-${id}`} x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor={COLORES.azulOscuro} />
+                  <stop offset="100%" stopColor={COLORES.azul} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke={COLORES.rejilla} vertical={false} />
+              <XAxis
+                dataKey="mes"
+                tick={{ fontSize: 12, fill: COLORES.gris }}
+                tickLine={false}
+                axisLine={{ stroke: COLORES.rejilla }}
+              />
               <YAxis
                 tick={{ fontSize: 12, fill: COLORES.gris }}
                 tickLine={false}
@@ -82,20 +102,26 @@ export default function GraficoLinea({
                   `${formatear(indicador, v == null ? null : Number(v))} ${indicador.unidad}`,
                   indicador.nombre,
                 ]}
-                contentStyle={{ fontSize: 12, borderRadius: 6 }}
+                contentStyle={ESTILO_TOOLTIP}
+                labelStyle={ETIQUETA_TOOLTIP}
+                itemStyle={{ color: COLORES.azul }}
+                cursor={{ stroke: COLORES.azul, strokeOpacity: 0.35 }}
               />
-              <Line
+              <Area
                 type="monotone"
                 dataKey="valor"
-                stroke={COLORES.azul}
+                stroke={`url(#trazo-${id})`}
                 strokeWidth={2.5}
-                dot={{ r: 3, fill: COLORES.azulOscuro }}
-                activeDot={{ r: 5 }}
+                fill={`url(#area-${id})`}
+                dot={{ r: 3, fill: COLORES.azul, strokeWidth: 0 }}
+                activeDot={{ r: 5, fill: "#fff", stroke: COLORES.azul, strokeWidth: 2 }}
+                isAnimationActive={!reducido}
+                animationDuration={1100}
               />
-            </LineChart>
+            </AreaChart>
           </ResponsiveContainer>
         ) : (
-          <div className="flex h-full items-center justify-center rounded-md bg-[#e7f5fc] px-4 text-center text-sm text-[#5f7079]">
+          <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-white/15 px-4 text-center text-sm text-suave">
             {mensajeNoAplica}
           </div>
         )}

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { NIVELES } from "@/data/kpis";
 import { serieDe, valorActualDe, type DatosIndicadores } from "@/lib/datos";
 import {
-  COLOR_ESTADO,
+  CLASE_PASTILLA,
   ETIQUETA_ESTADO,
   etiquetaMes,
   evaluar,
@@ -17,8 +17,17 @@ import {
 import type { Nivel } from "@/lib/tipos";
 import Filtros from "./Filtros";
 import KpiCard from "./KpiCard";
-import GraficoLinea from "./GraficoLinea";
-import GraficoBarras from "./GraficoBarras";
+import { GraficoBarras, GraficoLinea } from "./GraficosDiferidos";
+import { Vacio } from "./ui/Estados";
+
+function Encabezado() {
+  return (
+    <div>
+      <h1 className="text-2xl font-semibold text-white sm:text-3xl">Tablero de indicadores</h1>
+      <p className="text-sm text-suave">Indicadores de gestión de la Red Asistencial Pasco.</p>
+    </div>
+  );
+}
 
 const ORIGEN: Record<string, string> = {
   trabajo: "Valor del trabajo académico",
@@ -43,13 +52,13 @@ export default function Tablero({ datos, restringidoA }: Props) {
 
   if (indicadores.length === 0 || establecimientos.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-[#0093d0]/50 bg-[#e7f5fc] p-10 text-center">
-        <p className="text-lg font-semibold text-[#045a8f]">No hay mediciones disponibles</p>
-        <p className="mt-1 text-sm text-[#5f7079]">
+      <div className="space-y-6">
+        <Encabezado />
+        <Vacio titulo="No hay mediciones disponibles">
           {restringidoA === null
             ? "Su usuario no tiene un establecimiento asignado. Pida al administrador que se lo asigne."
             : "Todavía no hay datos registrados que usted pueda ver."}
-        </p>
+        </Vacio>
       </div>
     );
   }
@@ -72,6 +81,7 @@ export default function Tablero({ datos, restringidoA }: Props) {
 
   return (
     <div className="space-y-6">
+      <Encabezado />
       <Filtros
         segmento={{
           etiqueta: "Nivel gerencial",
@@ -88,33 +98,35 @@ export default function Tablero({ datos, restringidoA }: Props) {
       />
 
       {restringidoA && (
-        <p className="text-xs text-[#5f7079]">
+        <p className="text-xs text-suave">
           Su perfil operativo solo tiene acceso a los datos de {restringidoA}.
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[#5f7079]">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-suave">
         <span>
-          <strong className="text-slate-800">{visibles.length}</strong> indicadores · {est.nombre} ·{" "}
+          <strong className="text-white">{visibles.length}</strong> indicadores · {est.nombre} ·{" "}
           {nombreMes(ultimo)}
         </span>
         {(["verde", "ambar", "rojo"] as const).map((e) => (
-          <span key={e} className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: COLOR_ESTADO[e] }} />
-            {ETIQUETA_ESTADO[e]}: <strong className="text-slate-800">{resumen[e]}</strong>
+          <span key={e} className={CLASE_PASTILLA[e]}>
+            {ETIQUETA_ESTADO[e]}: {resumen[e]}
           </span>
         ))}
-        <span className="text-xs">Haga clic en una tarjeta para ver sus gráficos.</span>
+        <span className="text-xs text-tenue">Haga clic en una tarjeta para ver sus gráficos.</span>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {visibles.map((k) => {
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {visibles.map((k, i) => {
           const v = valor(k.codigo, est.id);
           return (
             <KpiCard
               key={k.codigo}
               titulo={k.nombre}
               valor={formatear(k, v)}
+              numero={v}
+              decimales={k.decimales}
+              indice={i}
               unidad={k.unidad}
               meta={metaTexto(k)}
               detalle={k.frecuencia}
@@ -126,9 +138,9 @@ export default function Tablero({ datos, restringidoA }: Props) {
         })}
       </div>
 
-      <section className="rounded-lg border border-[#0093d0]/30 bg-[#e7f5fc] p-4 text-sm text-slate-700">
-        <h2 className="font-semibold text-[#045a8f]">Ficha del indicador: {ind.nombre}</h2>
-        <dl className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="vidrio entrada border-marca-celeste/25 p-5 text-sm text-suave">
+        <h2 className="font-semibold text-white">Ficha del indicador: {ind.nombre}</h2>
+        <dl className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-4 [&_dt]:text-marca-claro">
           <div className="sm:col-span-2 lg:col-span-4">
             <dt className="inline font-medium">Fórmula: </dt>
             <dd className="inline">{ind.formula}</dd>

@@ -6,31 +6,31 @@ import { formatearMeta } from "@/lib/indicadores";
 import { MensajeAccion, type IndicadorAdmin } from "./PanelAdministracion";
 
 const campo =
-  "w-24 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-right text-sm tabular-nums focus:border-[#0093d0] focus:outline-none focus:ring-2 focus:ring-[#0093d0]/30";
+  "campo h-9 w-24 py-1.5 text-right tabular-nums";
 
 export default function IndicadoresAdmin({ indicadores }: { indicadores: IndicadorAdmin[] }) {
   return (
     <section className="space-y-3">
-      <p className="rounded-lg border border-[#0093d0]/30 bg-[#e7f5fc] p-4 text-sm text-slate-700">
+      <p className="vidrio border-marca-celeste/25 p-4 text-sm text-suave">
         La <strong>meta</strong> marca el verde del semáforo y el <strong>umbral de alerta</strong>{" "}
         separa el ámbar del rojo. Si el indicador es mejor cuanto más bajo, el umbral debe ser mayor
         o igual que la meta; si es mejor cuanto más alto, menor o igual. Los cambios se aplican de
         inmediato en el Tablero y los Reportes, y quedan en la auditoría.
       </p>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-        <table className="w-full min-w-[820px] text-sm">
-          <thead className="bg-[#e7f5fc] text-left text-xs uppercase tracking-wide text-[#045a8f]">
+      <div className="vidrio tabla-contenedor entrada">
+        <table className="tabla min-w-[820px]">
+          <thead>
             <tr>
-              <th className="px-3 py-2 font-semibold">Indicador</th>
-              <th className="px-3 py-2 font-semibold">Sentido</th>
-              <th className="px-3 py-2 text-right font-semibold">Meta</th>
-              <th className="px-3 py-2 text-right font-semibold">Umbral de alerta</th>
-              <th className="px-3 py-2 font-semibold">Semáforo resultante</th>
-              <th className="px-3 py-2 font-semibold" />
+              <th scope="col">Indicador</th>
+              <th scope="col">Sentido</th>
+              <th scope="col" style={{ textAlign: "right" }}>Meta</th>
+              <th scope="col" style={{ textAlign: "right" }}>Umbral de alerta</th>
+              <th scope="col">Semáforo resultante</th>
+              <th scope="col"><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody>
             {indicadores.map((i) => (
               <FilaIndicador key={i.id} indicador={i} />
             ))}
@@ -85,14 +85,14 @@ function FilaIndicador({ indicador: ind }: { indicador: IndicadorAdmin }) {
 
   return (
     <tr className="align-top">
-      <td className="px-3 py-2">
-        <p className="font-medium text-slate-800">{ind.nombre}</p>
-        <p className="text-xs text-[#5f7079]">
+      <td >
+        <p className="font-medium text-white">{ind.nombre}</p>
+        <p className="text-xs text-suave">
           {ind.codigo} · {ind.frecuencia}
         </p>
       </td>
-      <td className="px-3 py-2 text-[#5f7079]">{bajo ? "Mejor bajo (≤)" : "Mejor alto (≥)"}</td>
-      <td className="px-3 py-2 text-right">
+      <td className="text-suave">{bajo ? "Mejor bajo (≤)" : "Mejor alto (≥)"}</td>
+      <td className="text-right">
         <input
           aria-label={`Meta de ${ind.nombre}`}
           inputMode="decimal"
@@ -102,9 +102,9 @@ function FilaIndicador({ indicador: ind }: { indicador: IndicadorAdmin }) {
           aria-invalid={m === null}
           className={campo}
         />{" "}
-        <span className="text-xs text-[#5f7079]">{ind.unidad}</span>
+        <span className="text-xs text-suave">{ind.unidad}</span>
       </td>
-      <td className="px-3 py-2 text-right">
+      <td className="text-right">
         <input
           aria-label={`Umbral de alerta de ${ind.nombre}`}
           inputMode="decimal"
@@ -114,25 +114,25 @@ function FilaIndicador({ indicador: ind }: { indicador: IndicadorAdmin }) {
           aria-invalid={u === null}
           className={campo}
         />{" "}
-        <span className="text-xs text-[#5f7079]">{ind.unidad}</span>
+        <span className="text-xs text-suave">{ind.unidad}</span>
       </td>
-      <td className="px-3 py-2 text-xs">
+      <td className="text-xs">
         {error ? (
-          <span className="font-medium text-[#c1443a]">{error}</span>
+          <span className="font-medium text-peligro">{error}</span>
         ) : (
           <span className="space-x-2 whitespace-nowrap">
-            <span className="text-[#2a7a58]">● {bajo ? "≤" : "≥"} {f(m!)}</span>
-            <span className="text-[#c98a12]">● hasta {f(u!)}</span>
-            <span className="text-[#c1443a]">● {bajo ? ">" : "<"} {f(u!)}</span>
+            <span className="text-ok">● {bajo ? "≤" : "≥"} {f(m!)}</span>
+            <span className="text-alerta">● hasta {f(u!)}</span>
+            <span className="text-peligro">● {bajo ? ">" : "<"} {f(u!)}</span>
           </span>
         )}
       </td>
-      <td className="px-3 py-2">
+      <td >
         <button
           type="button"
           onClick={guardar}
           disabled={!cambiado || !!error || guardando}
-          className="rounded-md bg-[#045a8f] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#0093d0] disabled:cursor-not-allowed disabled:opacity-40"
+          className="boton boton-primario px-3 py-1.5 text-xs"
         >
           {guardando ? "Guardando…" : "Guardar"}
         </button>

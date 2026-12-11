@@ -11,7 +11,7 @@ import {
   type FilaStock,
 } from "@/lib/farmacia";
 import {
-  COLOR_ESTADO,
+  CLASE_PASTILLA,
   evaluar,
   formatear,
   formatearNumero,
@@ -22,8 +22,8 @@ import {
 } from "@/lib/indicadores";
 import Filtros from "./Filtros";
 import KpiCard from "./KpiCard";
-import GraficoLinea from "./GraficoLinea";
-import GraficoBarras from "./GraficoBarras";
+import { GraficoBarras, GraficoLinea } from "./GraficosDiferidos";
+import { IconoInfo } from "./ui/Iconos";
 
 const KPI_DISPONIBILIDAD = kpiPorId(KPIS, "medicamentos");
 
@@ -73,15 +73,16 @@ export default function Farmacia() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-[#045a8f]">Farmacia</h1>
-        <p className="text-sm text-[#5f7079]">
+        <h1 className="text-2xl font-semibold text-white sm:text-3xl">Farmacia</h1>
+        <p className="text-sm text-suave">
           Abastecimiento de medicamentos · Noviembre 2026 · {est.nombre}
         </p>
       </div>
 
-      <p className="rounded-md border border-[#0093d0]/30 bg-[#e7f5fc] px-3 py-2 text-sm text-[#045a8f]">
-        ℹ Los datos de esta página son locales (demostrativos) y se conectarán a la base de
-        datos en el siguiente paso.
+      <p className="vidrio flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-suave">
+        <IconoInfo className="h-4 w-4 shrink-0 text-marca-celeste" />
+        Los datos de esta página son locales (demostrativos) y se conectarán a la base de datos
+        en el siguiente paso.
       </p>
 
       <Filtros
@@ -93,10 +94,12 @@ export default function Farmacia() {
         }}
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           titulo={KPI_DISPONIBILIDAD.nombre}
           valor={formatear(KPI_DISPONIBILIDAD, disponibilidad)}
+          numero={disponibilidad}
+          decimales={KPI_DISPONIBILIDAD.decimales}
           unidad={KPI_DISPONIBILIDAD.unidad}
           meta={metaTexto(KPI_DISPONIBILIDAD)}
           estado={evaluar(KPI_DISPONIBILIDAD, disponibilidad)}
@@ -105,18 +108,24 @@ export default function Farmacia() {
         <KpiCard
           titulo="Quiebres de stock"
           valor={formatearNumero(resumen.quiebresStock)}
+          numero={resumen.quiebresStock}
+          indice={1}
           unidad="ítems"
           detalle={`de ${formatearNumero(resumen.petitorioVitales)} vitales del petitorio`}
         />
         <KpiCard
           titulo="Productos bajo el mínimo"
           valor={formatearNumero(resumen.bajoMinimo)}
+          numero={resumen.bajoMinimo}
+          indice={2}
           unidad="ítems"
           detalle={`Stock < ${MESES_STOCK_MINIMO} meses de consumo`}
         />
         <KpiCard
           titulo="Compras de emergencia del mes"
           valor={formatearNumero(resumen.comprasEmergencia)}
+          numero={resumen.comprasEmergencia}
+          indice={3}
           unidad="compras"
           detalle="Noviembre 2026"
         />
@@ -137,33 +146,36 @@ export default function Farmacia() {
           }}
         />
 
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <div className="p-4">
-            <h2 className="text-base font-semibold text-[#045a8f]">Medicamentos esenciales</h2>
-            <p className="text-sm text-[#5f7079]">
+        <div className="vidrio entrada overflow-hidden">
+          <div className="p-5">
+            <h2 id="titulo-medicamentos" className="text-base font-semibold text-white">Medicamentos esenciales</h2>
+            <p className="text-sm text-suave">
               Stock mínimo = {MESES_STOCK_MINIMO} meses de consumo · Haga clic en un encabezado
               para ordenar
             </p>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead className="bg-[#e7f5fc] text-xs uppercase tracking-wide text-[#045a8f]">
+          <div className="tabla-contenedor rounded-none">
+            <table className="tabla min-w-[720px]" aria-labelledby="titulo-medicamentos">
+              <thead>
                 <tr>
                   {COLUMNAS.map((c) => {
                     const activa = orden.col === c.id;
                     return (
                       <th
                         key={c.id}
+                        scope="col"
                         aria-sort={activa ? (orden.asc ? "ascending" : "descending") : "none"}
-                        className={`px-4 py-2 font-semibold ${c.numerica ? "text-right" : "text-left"}`}
+                        style={{ textAlign: c.numerica ? "right" : "left" }}
                       >
                         <button
                           type="button"
                           onClick={() => ordenarPor(c.id)}
-                          className="inline-flex items-center gap-1 uppercase hover:text-[#0093d0]"
+                          className={`inline-flex items-center gap-1 rounded uppercase transition-colors hover:text-white ${
+                            c.numerica ? "flex-row-reverse" : ""
+                          }`}
                         >
                           {c.nombre}
-                          <span aria-hidden className={activa ? "" : "opacity-30"}>
+                          <span aria-hidden className={activa ? "text-marca-celeste" : "opacity-30"}>
                             {activa && orden.asc ? "▲" : "▼"}
                           </span>
                         </button>
@@ -172,30 +184,25 @@ export default function Farmacia() {
                   })}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 tabular-nums">
+              <tbody className="tabular-nums">
                 {visibles.map((f) => (
                   <tr key={f.id}>
-                    <td className="px-4 py-2">
-                      <span className="font-medium text-slate-800">{f.nombre}</span>
-                      <span className="block text-xs text-[#5f7079]">{f.presentacion}</span>
+                    <td>
+                      <span className="font-medium text-white">{f.nombre}</span>
+                      <span className="block text-xs text-suave">{f.presentacion}</span>
                     </td>
-                    <td className="px-4 py-2 text-right">{formatearNumero(f.stock)}</td>
-                    <td className="px-4 py-2 text-right">{formatearNumero(f.minimo)}</td>
-                    <td className="px-4 py-2 text-right">{formatearNumero(f.consumo)}</td>
-                    <td className="px-4 py-2 text-right">{formatearNumero(f.cobertura, 1)}</td>
-                    <td className="px-4 py-2">
-                      <span
-                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold text-white"
-                        style={{ backgroundColor: COLOR_ESTADO[SEMAFORO_STOCK[f.estado]] }}
-                      >
-                        {f.estado}
-                      </span>
+                    <td className="text-right">{formatearNumero(f.stock)}</td>
+                    <td className="text-right">{formatearNumero(f.minimo)}</td>
+                    <td className="text-right">{formatearNumero(f.consumo)}</td>
+                    <td className="text-right">{formatearNumero(f.cobertura, 1)}</td>
+                    <td>
+                      <span className={CLASE_PASTILLA[SEMAFORO_STOCK[f.estado]]}>{f.estado}</span>
                     </td>
                   </tr>
                 ))}
                 {visibles.length === 0 && (
                   <tr>
-                    <td colSpan={COLUMNAS.length} className="px-4 py-6 text-center text-[#5f7079]">
+                    <td colSpan={COLUMNAS.length} className="py-10 text-center text-suave">
                       No hay medicamentos con este estado.
                     </td>
                   </tr>
