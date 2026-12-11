@@ -8,7 +8,15 @@ import {
   type EstablecimientoId,
   type Nivel,
 } from "@/data/kpis";
-import { ETIQUETA_ESTADO, COLOR_ESTADO, evaluar, serieEn, valorEn, type Estado } from "@/lib/indicadores";
+import {
+  COLOR_ESTADO,
+  ETIQUETA_ESTADO,
+  evaluar,
+  formatear,
+  serieEn,
+  valorEn,
+  type Estado,
+} from "@/lib/indicadores";
 import Filtros from "./Filtros";
 import KpiCard from "./KpiCard";
 import GraficoLinea from "./GraficoLinea";
@@ -35,10 +43,18 @@ export default function Tablero() {
   return (
     <div className="space-y-6">
       <Filtros
-        nivel={nivel}
-        establecimiento={establecimiento}
-        onNivel={setNivel}
-        onEstablecimiento={setEstablecimiento}
+        segmento={{
+          etiqueta: "Nivel gerencial",
+          opciones: [{ id: "todos" as const, nombre: "Todos" }, ...NIVELES],
+          valor: nivel,
+          onChange: setNivel,
+        }}
+        selector={{
+          etiqueta: "Establecimiento",
+          opciones: ESTABLECIMIENTOS,
+          valor: establecimiento,
+          onChange: setEstablecimiento,
+        }}
       />
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[#5f7079]">
@@ -60,8 +76,11 @@ export default function Tablero() {
           return (
             <KpiCard
               key={k.id}
-              kpi={k}
-              valor={valor}
+              titulo={k.nombre}
+              valor={formatear(k, valor)}
+              unidad={k.unidad}
+              meta={k.metaTexto}
+              detalle={k.frecuencia}
               estado={evaluar(k, valor)}
               seleccionado={k.id === kpi.id}
               onSelect={() => setKpiId(k.id)}
@@ -100,7 +119,20 @@ export default function Tablero() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <GraficoLinea kpi={kpi} serie={serieEn(kpi, establecimiento)} establecimiento={est.corto} />
-        <GraficoBarras kpi={kpi} seleccionado={establecimiento} />
+        <GraficoBarras
+          titulo="Comparación entre establecimientos"
+          subtitulo={`${kpi.nombre} · último mes (${kpi.unidad}) · color según semáforo`}
+          serie={kpi.nombre}
+          unidad={kpi.unidad}
+          decimales={kpi.decimales}
+          meta={kpi.meta}
+          metaMax={kpi.metaMax}
+          seleccionado={establecimiento}
+          datos={ESTABLECIMIENTOS.map((e) => {
+            const v = valorEn(kpi, e.id);
+            return { id: e.id, nombre: e.corto, valor: v, estado: evaluar(kpi, v) };
+          })}
+        />
       </div>
     </div>
   );

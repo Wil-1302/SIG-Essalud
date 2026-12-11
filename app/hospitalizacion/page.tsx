@@ -1,7 +1,7 @@
-import Proximamente from "@/components/Proximamente";
+import Hospitalizacion from "@/components/Hospitalizacion";
 
 export const metadata = { title: "Hospitalización · SIG EsSalud – Red Asistencial Pasco" };
 
 export default function Page() {
-  return <Proximamente titulo="Hospitalización" />;
+  return <Hospitalizacion />;
 }

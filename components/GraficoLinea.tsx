@@ -18,14 +18,23 @@ interface Props {
   kpi: Kpi;
   serie: number[] | null;
   establecimiento: string;
+  titulo?: string;
+  /** Mensaje cuando la serie es null. */
+  mensajeNoAplica?: string;
 }
 
-export default function GraficoLinea({ kpi, serie, establecimiento }: Props) {
+export default function GraficoLinea({
+  kpi,
+  serie,
+  establecimiento,
+  titulo = "Evolución mensual",
+  mensajeNoAplica = "Este indicador no aplica al establecimiento seleccionado.",
+}: Props) {
   const datos = serie ? MESES.map((mes, i) => ({ mes, valor: serie[i] })) : [];
 
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-      <h2 className="text-base font-semibold text-[#045a8f]">Evolución mensual</h2>
+      <h2 className="text-base font-semibold text-[#045a8f]">{titulo}</h2>
       <p className="text-sm text-[#5f7079]">
         {kpi.nombre} · {establecimiento} ({kpi.unidad})
       </p>
@@ -57,7 +66,7 @@ export default function GraficoLinea({ kpi, serie, establecimiento }: Props) {
                   y={kpi.meta}
                   stroke={COLORES.verde}
                   strokeDasharray="6 4"
-                  label={{ value: `Meta ${kpi.meta}`, position: "insideTopRight", fill: COLORES.verde, fontSize: 12 }}
+                  label={{ value: `Meta ${formatear(kpi, kpi.meta)}`, position: "insideTopRight", fill: COLORES.verde, fontSize: 12 }}
                 />
               )}
               <Tooltip
@@ -76,7 +85,7 @@ export default function GraficoLinea({ kpi, serie, establecimiento }: Props) {
           </ResponsiveContainer>
         ) : (
           <div className="flex h-full items-center justify-center rounded-md bg-[#e7f5fc] text-sm text-[#5f7079]">
-            Este indicador no aplica al establecimiento seleccionado.
+            {mensajeNoAplica}
           </div>
         )}
       </div>

@@ -11,53 +11,94 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ESTABLECIMIENTOS, type EstablecimientoId, type Kpi } from "@/data/kpis";
-import { COLOR_ESTADO, COLORES, evaluar, formatear, valorEn } from "@/lib/indicadores";
+import { COLOR_ESTADO, COLORES, formatearNumero, type Estado } from "@/lib/indicadores";
 
-interface Props {
-  kpi: Kpi;
-  seleccionado: EstablecimientoId;
+export interface DatoBarra {
+  id: string;
+  nombre: string;
+  /** null = no aplica (no se dibuja la barra). */
+  valor: number | null;
+  /** Si se indica, la barra toma el color del semáforo. */
+  estado?: Estado;
 }
 
-export default function GraficoBarras({ kpi, seleccionado }: Props) {
-  const datos = ESTABLECIMIENTOS.map((e) => {
-    const valor = valorEn(kpi, e.id);
-    return { id: e.id, nombre: e.corto, valor, estado: evaluar(kpi, valor) };
-  });
+interface Props {
+  titulo: string;
+  subtitulo: string;
+  datos: DatoBarra[];
+  unidad: string;
+  /** Nombre de la serie en el tooltip. */
+  serie: string;
+  decimales?: number;
+  meta?: number;
+  metaMax?: number;
+  /** id de la barra a resaltar con borde. */
+  seleccionado?: string;
+}
+
+export default function GraficoBarras({
+  titulo,
+  subtitulo,
+  datos,
+  unidad,
+  serie,
+  decimales = 0,
+  meta,
+  metaMax,
+  seleccionado,
+}: Props) {
   const noAplica = datos.filter((d) => d.valor === null).map((d) => d.nombre);
 
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-      <h2 className="text-base font-semibold text-[#045a8f]">Comparación entre establecimientos</h2>
-      <p className="text-sm text-[#5f7079]">
-        {kpi.nombre} · último mes ({kpi.unidad}) · color según semáforo
-      </p>
+      <h2 className="text-base font-semibold text-[#045a8f]">{titulo}</h2>
+      <p className="text-sm text-[#5f7079]">{subtitulo}</p>
 
       <div className="mt-4 h-72">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={datos} margin={{ top: 10, right: 16, bottom: 0, left: -8 }}>
             <CartesianGrid stroke="#e5e7eb" vertical={false} />
-            <XAxis dataKey="nombre" tick={{ fontSize: 12, fill: COLORES.gris }} tickLine={false} />
-            <YAxis tick={{ fontSize: 12, fill: COLORES.gris }} tickLine={false} axisLine={false} />
+            <XAxis
+              dataKey="nombre"
+              tick={{ fontSize: 12, fill: COLORES.gris }}
+              tickLine={false}
+              interval={0}
+            />
+            <YAxis
+              tick={{ fontSize: 12, fill: COLORES.gris }}
+              tickLine={false}
+              axisLine={false}
+              tickFormatter={(v) => formatearNumero(Number(v), 0)}
+            />
             <Tooltip
               cursor={{ fill: COLORES.azulClaro }}
-              formatter={(v) => [`${formatear(kpi, v == null ? null : Number(v))} ${kpi.unidad}`, kpi.nombre]}
+              formatter={(v) => [
+                `${formatearNumero(v == null ? null : Number(v), decimales)} ${unidad}`,
+                serie,
+              ]}
               contentStyle={{ fontSize: 12, borderRadius: 6 }}
             />
-            <ReferenceLine
-              y={kpi.meta}
-              stroke={COLORES.verde}
-              strokeDasharray="6 4"
-              label={{ value: `Meta ${kpi.meta}`, position: "insideTopRight", fill: COLORES.verde, fontSize: 12 }}
-            />
-            {kpi.metaMax !== undefined && (
-              <ReferenceLine y={kpi.metaMax} stroke={COLORES.verde} strokeDasharray="6 4" />
+            {meta !== undefined && (
+              <ReferenceLine
+                y={meta}
+                stroke={COLORES.verde}
+                strokeDasharray="6 4"
+                label={{
+                  value: `Meta ${formatearNumero(meta, decimales)}`,
+                  position: "insideTopRight",
+                  fill: COLORES.verde,
+                  fontSize: 12,
+                }}
+              />
+            )}
+            {metaMax !== undefined && (
+              <ReferenceLine y={metaMax} stroke={COLORES.verde} strokeDasharray="6 4" />
             )}
             <Bar dataKey="valor" radius={[4, 4, 0, 0]} maxBarSize={64}>
               {datos.map((d) => (
                 <Cell
                   key={d.id}
-                  fill={COLOR_ESTADO[d.estado]}
+                  fill={d.estado ? COLOR_ESTADO[d.estado] : COLORES.azul}
                   stroke={d.id === seleccionado ? COLORES.azulOscuro : undefined}
                   strokeWidth={d.id === seleccionado ? 3 : 0}
                 />

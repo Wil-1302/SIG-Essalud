@@ -61,10 +61,21 @@ export function serieEn(kpi: Kpi, est: EstablecimientoId): number[] | null {
   return kpi.serieMensual.map((x) => Math.round(x * factor * f) / f);
 }
 
-export function formatear(kpi: Kpi, valor: number | null): string {
+/** Formato numérico es-PE con decimales fijos; null → "N/A". */
+export function formatearNumero(valor: number | null, decimales = 0): string {
   if (valor === null) return "N/A";
   return valor.toLocaleString("es-PE", {
-    minimumFractionDigits: kpi.decimales,
-    maximumFractionDigits: kpi.decimales,
+    minimumFractionDigits: decimales,
+    maximumFractionDigits: decimales,
   });
+}
+
+export function formatear(kpi: Kpi, valor: number | null): string {
+  return formatearNumero(valor, kpi.decimales);
+}
+
+export function kpiPorId(kpis: Kpi[], id: string): Kpi {
+  const k = kpis.find((x) => x.id === id);
+  if (!k) throw new Error(`KPI no encontrado: ${id}`);
+  return k;
 }
