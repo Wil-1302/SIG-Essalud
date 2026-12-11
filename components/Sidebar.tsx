@@ -4,11 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { cerrarSesion } from "@/lib/acciones/sesion";
+import type { Rol } from "@/lib/tipos";
 import Logo from "./ui/Logo";
 import {
   IconoAdmin,
   IconoCama,
   IconoContraer,
+  IconoDatos,
   IconoFarmacia,
   IconoMenu,
   IconoCerrar,
@@ -17,13 +19,14 @@ import {
   IconoTablero,
 } from "./ui/Iconos";
 
-/** Páginas del menú; `soloAdmin` las muestra únicamente al rol administrador. */
-export const PAGINAS = [
-  { href: "/", nombre: "Tablero", Icono: IconoTablero, soloAdmin: false },
-  { href: "/hospitalizacion", nombre: "Hospitalización", Icono: IconoCama, soloAdmin: false },
-  { href: "/farmacia", nombre: "Farmacia", Icono: IconoFarmacia, soloAdmin: false },
-  { href: "/reportes", nombre: "Reportes", Icono: IconoReportes, soloAdmin: false },
-  { href: "/administracion", nombre: "Administración", Icono: IconoAdmin, soloAdmin: true },
+/** Páginas del menú; `roles` limita quién las ve (sin `roles`: todos). */
+export const PAGINAS: { href: string; nombre: string; Icono: typeof IconoTablero; roles?: Rol[] }[] = [
+  { href: "/", nombre: "Tablero", Icono: IconoTablero },
+  { href: "/hospitalizacion", nombre: "Hospitalización", Icono: IconoCama },
+  { href: "/farmacia", nombre: "Farmacia", Icono: IconoFarmacia },
+  { href: "/reportes", nombre: "Reportes", Icono: IconoReportes },
+  { href: "/datos", nombre: "Datos", Icono: IconoDatos, roles: ["responsable_datos", "administrador", "operativo"] },
+  { href: "/administracion", nombre: "Administración", Icono: IconoAdmin, roles: ["administrador"] },
 ];
 
 const PASO = 48; // alto de cada ítem (44px) + separación (4px)
@@ -55,18 +58,18 @@ const suscribirMovil = (cb: () => void) => {
 };
 
 interface Props {
-  esAdmin: boolean;
+  rol: Rol;
   nombre: string;
   detalle: string;
 }
 
-export default function Sidebar({ esAdmin, nombre, detalle }: Props) {
+export default function Sidebar({ rol, nombre, detalle }: Props) {
   const pathname = usePathname();
   const [abierto, setAbierto] = useState(false);
   const colapsada = useSyncExternalStore(suscribir, leerColapsada, () => false);
   const esMovil = useSyncExternalStore(suscribirMovil, () => window.matchMedia(MOVIL).matches, () => false);
 
-  const paginas = PAGINAS.filter((p) => esAdmin || !p.soloAdmin);
+  const paginas = PAGINAS.filter((p) => !p.roles || p.roles.includes(rol));
   const activo = paginas.findIndex((p) =>
     p.href === "/" ? pathname === "/" : pathname.startsWith(p.href),
   );

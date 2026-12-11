@@ -13,7 +13,7 @@ export default async function BarraSesion() {
 
   return (
     <Sidebar
-      esAdmin={perfil.rol === "administrador"}
+      rol={perfil.rol}
       nombre={perfil.nombre}
       detalle={`${nombreRol(perfil.rol)} · ${perfil.establecimientoNombre ?? "Sin establecimiento"}`}
     />

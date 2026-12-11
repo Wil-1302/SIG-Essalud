@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KPIS } from "@/data/kpis";
+import { KPIS } from "../../scripts/semilla/kpis";
 import { evaluar, kpiPorId } from "@/lib/indicadores";
 
 const bajo = { meta: 9.6, umbralAlerta: 10.56, sentido: "mejor_bajo" as const };

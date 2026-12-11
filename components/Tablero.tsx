@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { NIVELES } from "@/data/kpis";
 import { serieDe, valorActualDe, type DatosIndicadores } from "@/lib/datos";
 import {
   CLASE_PASTILLA,
@@ -14,7 +13,7 @@ import {
   umbralTexto,
   type Estado,
 } from "@/lib/indicadores";
-import type { Nivel } from "@/lib/tipos";
+import { NIVELES, type Nivel } from "@/lib/tipos";
 import Filtros from "./Filtros";
 import KpiCard from "./KpiCard";
 import { GraficoBarras, GraficoLinea } from "./GraficosDiferidos";
@@ -34,15 +33,18 @@ const ORIGEN: Record<string, string> = {
   simulado: "Dato simulado",
   manual: "Registro manual",
   importado: "Importado",
+  calculado: "Calculado de los datos cargados",
 };
 
 interface Props {
   datos: DatosIndicadores;
+  /** El rol puede cargar datos: los estados vacíos enlazan a /datos. */
+  puedeCargar?: boolean;
   /** Si el usuario solo ve un establecimiento (rol operativo), su nombre. */
   restringidoA?: string | null;
 }
 
-export default function Tablero({ datos, restringidoA }: Props) {
+export default function Tablero({ datos, restringidoA, puedeCargar = false }: Props) {
   const { indicadores, establecimientos, periodos } = datos;
   const [nivel, setNivel] = useState<Nivel | "todos">("todos");
   const [establecimiento, setEstablecimiento] = useState(
@@ -54,7 +56,7 @@ export default function Tablero({ datos, restringidoA }: Props) {
     return (
       <div className="space-y-6">
         <Encabezado />
-        <Vacio titulo="No hay mediciones disponibles">
+        <Vacio titulo="No hay mediciones disponibles" enlaceCarga={puedeCargar && restringidoA !== null}>
           {restringidoA === null
             ? "Su usuario no tiene un establecimiento asignado. Pida al administrador que se lo asigne."
             : "Todavía no hay datos registrados que usted pueda ver."}
@@ -145,6 +147,12 @@ export default function Tablero({ datos, restringidoA }: Props) {
             <dt className="inline font-medium">Fórmula: </dt>
             <dd className="inline">{ind.formula}</dd>
           </div>
+          {ind.calculo && (
+            <div className="sm:col-span-2 lg:col-span-4">
+              <dt className="inline font-medium">Cálculo en el sistema: </dt>
+              <dd className="inline">{ind.calculo}</dd>
+            </div>
+          )}
           <div>
             <dt className="inline font-medium">Meta: </dt>
             <dd className="inline">

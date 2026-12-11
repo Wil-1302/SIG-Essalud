@@ -1,4 +1,3 @@
-import type { EstablecimientoId, Kpi } from "@/data/kpis";
 import type { Indicador } from "./tipos";
 
 export type Estado = "verde" | "ambar" | "rojo" | "na";
@@ -93,25 +92,6 @@ export function kpiPorId<T extends { codigo: string }>(lista: T[], codigo: strin
   const k = lista.find((x) => x.codigo === codigo);
   if (!k) throw new Error(`Indicador no encontrado: ${codigo}`);
   return k;
-}
-
-// ---- Datos locales (Hospitalización y Farmacia, hasta conectarse a la BD) ----
-
-export function valorEn(kpi: Kpi, est: EstablecimientoId): number | null {
-  return est === "red" ? kpi.valorActual : kpi.porEstablecimiento[est];
-}
-
-/**
- * Serie mensual de un establecimiento. Se deriva de la serie de la Red
- * escalada por la razón (valor del establecimiento / valor de la Red).
- * También se usa para generar los datos semilla de la base de datos.
- */
-export function serieEn(kpi: Kpi, est: EstablecimientoId): number[] | null {
-  const v = valorEn(kpi, est);
-  if (v === null) return null;
-  const factor = v / kpi.valorActual;
-  const f = 10 ** kpi.decimales;
-  return kpi.serieMensual.map((x) => Math.round(x * factor * f) / f);
 }
 
 // ---- Periodos ----

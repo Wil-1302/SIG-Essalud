@@ -1,33 +1,31 @@
 "use client";
 
 import { useState } from "react";
-import { ESTABLECIMIENTOS, KPIS, MESES, type EstablecimientoId } from "@/data/kpis";
-import { MEDICAMENTOS, MESES_STOCK_MINIMO, RESUMEN_FARMACIA } from "@/data/farmacia";
 import {
-  SEMAFORO_STOCK,
   SEVERIDAD_STOCK,
-  filaStock,
+  consolidarStock,
+  disponibilidadDe,
   type EstadoStock,
   type FilaStock,
-} from "@/lib/farmacia";
+} from "@/lib/calculos";
+import { serieDe, type DatosIndicadores } from "@/lib/datos";
 import {
   CLASE_PASTILLA,
+  etiquetaMes,
   evaluar,
   formatear,
   formatearNumero,
-  kpiPorId,
   metaTexto,
-  serieEn,
-  valorEn,
+  nombreMes,
+  type Estado,
 } from "@/lib/indicadores";
+import type { Establecimiento, Indicador } from "@/lib/tipos";
 import Filtros from "./Filtros";
 import KpiCard from "./KpiCard";
 import { GraficoBarras, GraficoLinea } from "./GraficosDiferidos";
-import { IconoInfo } from "./ui/Iconos";
+import { Vacio } from "./ui/Estados";
 
-const KPI_DISPONIBILIDAD = kpiPorId(KPIS, "medicamentos");
-
-type Fila = FilaStock;
+const SEMAFORO_STOCK: Record<EstadoStock, Estado> = { Normal: "verde", Alerta: "ambar", Quiebre: "rojo" };
 
 type Columna = "nombre" | "stock" | "minimo" | "consumo" | "cobertura" | "estado";
 
@@ -40,94 +38,124 @@ const COLUMNAS: { id: Columna; nombre: string; numerica: boolean }[] = [
   { id: "estado", nombre: "Estado", numerica: false },
 ];
 
-function comparar(a: Fila, b: Fila, col: Columna): number {
+function comparar(a: FilaStock, b: FilaStock, col: Columna): number {
   if (col === "estado") return SEVERIDAD_STOCK[a.estado] - SEVERIDAD_STOCK[b.estado];
-  if (col === "nombre") return a.nombre.localeCompare(b.nombre, "es");
-  return a[col] - b[col];
+  if (col === "nombre") return a.medicamento.nombre.localeCompare(b.medicamento.nombre, "es");
+  return (a[col] ?? -1) - (b[col] ?? -1);
 }
 
-export default function Farmacia() {
-  const [sede, setSede] = useState<EstablecimientoId>("red");
+interface Props {
+  establecimientos: Establecimiento[];
+  /** Último stock de cada medicamento por establecimiento (sin la Red). */
+  filas: FilaStock[];
+  periodo: string | null;
+  disponibilidad: Indicador;
+  indicadores: DatosIndicadores;
+  puedeCargar: boolean;
+}
+
+export default function Farmacia(props: Props) {
+  const { establecimientos, periodo, disponibilidad: KPI } = props;
+  const [sede, setSede] = useState(establecimientos[0]?.id ?? "");
   const [filtro, setFiltro] = useState<EstadoStock | "todos">("todos");
   const [orden, setOrden] = useState<{ col: Columna; asc: boolean }>({ col: "estado", asc: false });
+  const est = establecimientos.find((e) => e.id === sede) ?? establecimientos[0];
 
-  const est = ESTABLECIMIENTOS.find((e) => e.id === sede)!;
-  const resumen = RESUMEN_FARMACIA[sede];
-  const disponibilidad = valorEn(KPI_DISPONIBILIDAD, sede);
-
-  const filas = MEDICAMENTOS.map((m) => filaStock(m, sede));
-  const conteo = filas.reduce<Record<EstadoStock, number>>(
-    (acc, f) => ({ ...acc, [f.estado]: acc[f.estado] + 1 }),
-    { Normal: 0, Alerta: 0, Quiebre: 0 },
+  const encabezado = (
+    <div>
+      <h1 className="text-2xl font-semibold text-white sm:text-3xl">Farmacia</h1>
+      <p className="text-sm text-suave">
+        Abastecimiento de medicamentos
+        {periodo && ` · ${nombreMes(periodo)}`}
+        {est && ` · ${est.nombre}`}
+      </p>
+    </div>
   );
+
+  if (!periodo || !est || props.filas.length === 0)
+    return (
+      <div className="space-y-6">
+        {encabezado}
+        <Vacio titulo="Todavía no hay registros de stock" enlaceCarga={props.puedeCargar}>
+          Los datos de farmacia provienen de SAP.
+          {props.puedeCargar ? " Cárguelos desde el módulo de datos." : " Consulte al responsable de datos."}
+        </Vacio>
+      </div>
+    );
+
+  // Filas por establecimiento (KPI y barras) y filas de la tabla (la Red se consolida).
+  const propias = sede === "red" ? props.filas : props.filas.filter((f) => f.establecimientoId === sede);
+  const filas = sede === "red" ? consolidarStock(props.filas) : propias;
+  const disp = disponibilidadDe(propias);
+  const cuenta = (fs: FilaStock[], e: EstadoStock) => fs.filter((f) => f.estado === e).length;
+  const quiebres = cuenta(propias, "Quiebre");
+  const bajoMinimo = cuenta(propias, "Alerta");
+  const coberturas = filas
+    .map((f) => f.cobertura)
+    .filter((c): c is number => c !== null)
+    .sort((a, b) => a - b);
+  const mediana = coberturas.length ? coberturas[Math.floor((coberturas.length - 1) / 2)] : null;
+  const vitales = propias.filter((f) => f.medicamento.esencial).length;
+
+  const conteo = { Normal: cuenta(filas, "Normal"), Alerta: cuenta(filas, "Alerta"), Quiebre: cuenta(filas, "Quiebre") };
   const visibles = filas
     .filter((f) => filtro === "todos" || f.estado === filtro)
     .sort((a, b) => {
-      const r = comparar(a, b, orden.col) || a.nombre.localeCompare(b.nombre, "es");
+      const r = comparar(a, b, orden.col) || a.medicamento.nombre.localeCompare(b.medicamento.nombre, "es");
       return orden.asc ? r : -r;
     });
+  const ordenarPor = (col: Columna) => setOrden((o) => ({ col, asc: o.col === col ? !o.asc : col === "nombre" }));
 
-  const ordenarPor = (col: Columna) =>
-    setOrden((o) => ({ col, asc: o.col === col ? !o.asc : col === "nombre" }));
+  const sedes = establecimientos.filter((e) => e.id !== "red");
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-white sm:text-3xl">Farmacia</h1>
-        <p className="text-sm text-suave">
-          Abastecimiento de medicamentos · Noviembre 2026 · {est.nombre}
-        </p>
-      </div>
-
-      <p className="vidrio flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-suave">
-        <IconoInfo className="h-4 w-4 shrink-0 text-marca-celeste" />
-        Los datos de esta página son locales (demostrativos) y se conectarán a la base de datos
-        en el siguiente paso.
-      </p>
+      {encabezado}
 
       <Filtros
         selector={{
           etiqueta: "Establecimiento",
-          opciones: ESTABLECIMIENTOS,
-          valor: sede,
+          opciones: establecimientos.map((e) => ({ id: e.id, nombre: e.nombre })),
+          valor: est.id,
           onChange: setSede,
         }}
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          titulo={KPI_DISPONIBILIDAD.nombre}
-          valor={formatear(KPI_DISPONIBILIDAD, disponibilidad)}
-          numero={disponibilidad}
-          decimales={KPI_DISPONIBILIDAD.decimales}
-          unidad={KPI_DISPONIBILIDAD.unidad}
-          meta={metaTexto(KPI_DISPONIBILIDAD)}
-          estado={evaluar(KPI_DISPONIBILIDAD, disponibilidad)}
-          detalle={KPI_DISPONIBILIDAD.frecuencia}
+          titulo={KPI.nombre}
+          valor={formatear(KPI, disp)}
+          numero={disp}
+          decimales={KPI.decimales}
+          unidad={KPI.unidad}
+          meta={metaTexto(KPI)}
+          estado={evaluar(KPI, disp)}
+          detalle="Ítems vitales con stock > 0"
         />
         <KpiCard
           titulo="Quiebres de stock"
-          valor={formatearNumero(resumen.quiebresStock)}
-          numero={resumen.quiebresStock}
+          valor={formatearNumero(quiebres)}
+          numero={quiebres}
           indice={1}
           unidad="ítems"
-          detalle={`de ${formatearNumero(resumen.petitorioVitales)} vitales del petitorio`}
+          detalle={`de ${formatearNumero(vitales)} registros de ítems vitales`}
         />
         <KpiCard
           titulo="Productos bajo el mínimo"
-          valor={formatearNumero(resumen.bajoMinimo)}
-          numero={resumen.bajoMinimo}
+          valor={formatearNumero(bajoMinimo)}
+          numero={bajoMinimo}
           indice={2}
           unidad="ítems"
-          detalle={`Stock < ${MESES_STOCK_MINIMO} meses de consumo`}
+          detalle="Stock por debajo del mínimo"
         />
         <KpiCard
-          titulo="Compras de emergencia del mes"
-          valor={formatearNumero(resumen.comprasEmergencia)}
-          numero={resumen.comprasEmergencia}
+          titulo="Cobertura mediana"
+          valor={formatearNumero(mediana, 1)}
+          numero={mediana}
+          decimales={1}
           indice={3}
-          unidad="compras"
-          detalle="Noviembre 2026"
+          unidad="meses"
+          detalle="Stock / consumo mensual"
         />
       </div>
 
@@ -148,10 +176,11 @@ export default function Farmacia() {
 
         <div className="vidrio entrada overflow-hidden">
           <div className="p-5">
-            <h2 id="titulo-medicamentos" className="text-base font-semibold text-white">Medicamentos esenciales</h2>
+            <h2 id="titulo-medicamentos" className="text-base font-semibold text-white">Medicamentos</h2>
             <p className="text-sm text-suave">
-              Stock mínimo = {MESES_STOCK_MINIMO} meses de consumo · Haga clic en un encabezado
-              para ordenar
+              Último corte de stock del mes
+              {sede === "red" && " · Red: suma de los establecimientos"} · Haga clic en un
+              encabezado para ordenar
             </p>
           </div>
           <div className="tabla-contenedor rounded-none">
@@ -186,10 +215,12 @@ export default function Farmacia() {
               </thead>
               <tbody className="tabular-nums">
                 {visibles.map((f) => (
-                  <tr key={f.id}>
+                  <tr key={`${f.establecimientoId}-${f.medicamento.id}`}>
                     <td>
-                      <span className="font-medium text-white">{f.nombre}</span>
-                      <span className="block text-xs text-suave">{f.presentacion}</span>
+                      <span className="font-medium text-white">{f.medicamento.nombre}</span>
+                      <span className="block text-xs text-suave">
+                        {f.medicamento.codigo} · {f.medicamento.presentacion}
+                      </span>
                     </td>
                     <td className="text-right">{formatearNumero(f.stock)}</td>
                     <td className="text-right">{formatearNumero(f.minimo)}</td>
@@ -215,24 +246,27 @@ export default function Farmacia() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <GraficoLinea
-          indicador={KPI_DISPONIBILIDAD}
-          meses={MESES}
-          serie={serieEn(KPI_DISPONIBILIDAD, sede)}
+          indicador={KPI}
+          meses={props.indicadores.periodos.map(etiquetaMes)}
+          serie={serieDe(props.indicadores, KPI.codigo, est.id)}
           establecimiento={est.corto}
           titulo="Disponibilidad – últimos 12 meses"
         />
         <GraficoBarras
           titulo="Quiebres de stock por establecimiento"
-          subtitulo="Ítems vitales sin stock · noviembre 2026 · color según semáforo de disponibilidad"
+          subtitulo={`Ítems sin stock · ${nombreMes(periodo)} · color según semáforo de disponibilidad`}
           serie="Quiebres de stock"
           unidad="ítems"
           seleccionado={sede}
-          datos={ESTABLECIMIENTOS.filter((e) => e.id !== "red").map((e) => ({
-            id: e.id,
-            nombre: e.corto,
-            valor: RESUMEN_FARMACIA[e.id].quiebresStock,
-            estado: evaluar(KPI_DISPONIBILIDAD, valorEn(KPI_DISPONIBILIDAD, e.id)),
-          }))}
+          datos={sedes.map((e) => {
+            const fs = props.filas.filter((f) => f.establecimientoId === e.id);
+            return {
+              id: e.id,
+              nombre: e.corto,
+              valor: fs.length ? cuenta(fs, "Quiebre") : null,
+              estado: evaluar(KPI, disponibilidadDe(fs)),
+            };
+          })}
         />
       </div>
     </div>

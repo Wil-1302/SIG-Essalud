@@ -10,9 +10,8 @@
  * No se usan datos reales de pacientes.
  */
 
-import type { EstablecimientoId, Indicador, Nivel } from "@/lib/tipos";
+import type { EstablecimientoId, Indicador } from "@/lib/tipos";
 
-export type { EstablecimientoId, Nivel } from "@/lib/tipos";
 
 export interface Establecimiento {
   id: EstablecimientoId;
@@ -21,10 +20,9 @@ export interface Establecimiento {
 }
 
 /**
- * Indicador con sus datos locales. Desde que existe la base de datos, este
- * archivo es la FUENTE DE LOS DATOS SEMILLA (supabase/schema.sql se genera
- * con scripts/generar-semilla.ts) y lo siguen usando las páginas de
- * Hospitalización y Farmacia hasta que se conecten a la base de datos.
+ * Indicador con su historia demostrativa. Este archivo es solo la FUENTE DE
+ * LA SEMILLA de mediciones (supabase/schema.sql se genera con
+ * scripts/generar-semilla.mjs): la aplicación lee todo de la base de datos.
  */
 export interface Kpi extends Indicador {
   valorActual: number;
@@ -55,12 +53,6 @@ export const ESTABLECIMIENTOS: Establecimiento[] = [
   { id: "h2-pasco", nombre: "Hospital II Pasco", corto: "H. II Pasco" },
   { id: "h1-oxapampa", nombre: "Hospital I Oxapampa", corto: "H. I Oxapampa" },
   { id: "cap-postas", nombre: "CAP / Postas médicas", corto: "CAP / Postas" },
-];
-
-export const NIVELES: { id: Nivel; nombre: string }[] = [
-  { id: "estrategico", nombre: "Estratégico" },
-  { id: "tactico", nombre: "Táctico" },
-  { id: "operativo", nombre: "Operativo" },
 ];
 
 export const KPIS: Kpi[] = [
@@ -213,3 +205,15 @@ export const KPIS: Kpi[] = [
     porEstablecimiento: { "h2-pasco": 10, "h1-oxapampa": 14, "cap-postas": 18 },
   },
 ];
+
+/**
+ * Serie mensual de un establecimiento: la serie de la Red escalada por la
+ * razón (valor del establecimiento / valor de la Red). null = no aplica.
+ */
+export function serieEn(kpi: Kpi, est: EstablecimientoId): number[] | null {
+  const v = est === "red" ? kpi.valorActual : kpi.porEstablecimiento[est];
+  if (v === null) return null;
+  const factor = v / kpi.valorActual;
+  const f = 10 ** kpi.decimales;
+  return kpi.serieMensual.map((x) => Math.round(x * factor * f) / f);
+}

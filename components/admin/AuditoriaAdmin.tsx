@@ -10,6 +10,17 @@ const ACCIONES: Record<string, string> = {
   cambio_rol: "Cambio de rol",
   cambio_perfil: "Cambio de perfil",
   cambio_meta: "Cambio de meta",
+  carga_datos: "Carga de datos (CSV)",
+  registro_manual: "Registro manual de datos",
+  cambio_datos: "Cambio directo de datos",
+  recalculo_indicadores: "Recálculo de indicadores",
+};
+
+const DESTINO: Record<string, string> = {
+  citas: "citas",
+  camas: "camas",
+  stock: "stock de medicamentos",
+  personal: "personal",
 };
 
 const formatoFecha = new Intl.DateTimeFormat("es-PE", {
@@ -48,6 +59,19 @@ function describir(e: EventoAuditoria, nombreEst: (id: unknown) => string): stri
       cambios.push(`umbral ${antes.umbral_alerta} → ${despues.umbral_alerta}${u}`);
     return `${d.nombre ?? d.codigo ?? ""}: ${cambios.join("; ")}`;
   }
+
+  if (e.accion === "carga_datos" || e.accion === "registro_manual") {
+    const destino = DESTINO[String(d.destino)] ?? d.destino;
+    if (e.accion === "registro_manual") return `Registro de ${destino} (${d.estado})`;
+    return `${d.archivo ?? "archivo"} → ${destino} (${d.fuente}): ${d.filas_ok}/${d.filas_total} filas guardadas, ${d.filas_rechazadas} rechazadas · ${d.estado}`;
+  }
+
+  if (e.accion === "cambio_datos")
+    return `Tabla ${e.tabla ?? ""}: ${d.operacion ?? ""} de ${d.filas ?? "?"} filas · periodos ${
+      Array.isArray(d.periodos) ? d.periodos.join(", ") : ""
+    }`;
+
+  if (e.accion === "recalculo_indicadores") return `Periodo ${d.periodo}: ${d.mediciones} mediciones recalculadas`;
 
   const resto = Object.keys(d).length ? JSON.stringify(d) : "";
   return resto || "—";

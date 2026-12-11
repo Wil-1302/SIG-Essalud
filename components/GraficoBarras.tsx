@@ -89,6 +89,7 @@ export default function GraficoBarras({
               interval={0}
             />
             <YAxis
+              allowDecimals={decimales > 0}
               tick={{ fontSize: 12, fill: COLORES.gris }}
               tickLine={false}
               axisLine={false}

@@ -1,200 +1,203 @@
 "use client";
 
 import { useState } from "react";
-import { ESTABLECIMIENTOS, KPIS, MESES, type EstablecimientoId } from "@/data/kpis";
-import { HOSPITALIZACION, esHospital } from "@/data/hospitalizacion";
-import { KPI_OCUPACION, serviciosDe } from "@/lib/hospitalizacion";
+import { consolidarServicios, sumarResumenes, type ResumenServicio } from "@/lib/calculos";
+import { serieDe, type DatosIndicadores } from "@/lib/datos";
 import {
   CLASE_PASTILLA,
   ETIQUETA_ESTADO,
+  etiquetaMes,
   evaluar,
   formatear,
   formatearNumero,
-  kpiPorId,
   metaTexto,
-  serieEn,
-  valorEn,
+  nombreMes,
 } from "@/lib/indicadores";
+import type { Establecimiento, Indicador } from "@/lib/tipos";
 import Filtros from "./Filtros";
 import KpiCard from "./KpiCard";
 import { GraficoBarras, GraficoLinea } from "./GraficosDiferidos";
 import { Vacio } from "./ui/Estados";
-import { IconoInfo } from "./ui/Iconos";
 
-type Sede = Exclude<EstablecimientoId, "red">;
+interface Props {
+  /** Establecimientos que el usuario puede ver (la Red primero si corresponde). */
+  establecimientos: Establecimiento[];
+  /** Resumen del mes por establecimiento y servicio (de camas_registro). */
+  servicios: ResumenServicio[];
+  periodo: string | null;
+  ocupacion: Indicador;
+  estancia: Indicador;
+  indicadores: DatosIndicadores;
+  puedeCargar: boolean;
+}
 
-const KPI_ESTANCIA = kpiPorId(KPIS, "estancia");
+export default function Hospitalizacion(props: Props) {
+  const { establecimientos, servicios, periodo, ocupacion: KPI_OCUPACION, estancia: KPI_ESTANCIA } = props;
+  const [sede, setSede] = useState(establecimientos[0]?.id ?? "");
+  const est = establecimientos.find((e) => e.id === sede) ?? establecimientos[0];
 
-// Se incluyen las CAP/postas solo para mostrar que no tienen hospitalización.
-const OPCIONES = ESTABLECIMIENTOS.filter((e) => e.id !== "red").map((e) => ({
-  id: e.id as Sede,
-  nombre: e.id === "cap-postas" ? `${e.nombre} (sin hospitalización)` : e.nombre,
-}));
+  const encabezado = (
+    <div>
+      <h1 className="text-2xl font-semibold text-white sm:text-3xl">Hospitalización</h1>
+      <p className="text-sm text-suave">
+        Uso de camas y estancia por servicio
+        {periodo && ` · ${nombreMes(periodo)}`}
+        {est && ` · ${est.nombre}`}
+      </p>
+    </div>
+  );
 
-export default function Hospitalizacion() {
-  const [sede, setSede] = useState<Sede>("h2-pasco");
-  const est = ESTABLECIMIENTOS.find((e) => e.id === sede)!;
+  if (!periodo || !est)
+    return (
+      <div className="space-y-6">
+        {encabezado}
+        <Vacio titulo="Todavía no hay registros de camas" enlaceCarga={props.puedeCargar}>
+          Los datos de hospitalización provienen del Gestor de Camas.
+          {props.puedeCargar ? " Cárguelos desde el módulo de datos." : " Consulte al responsable de datos."}
+        </Vacio>
+      </div>
+    );
+
+  const filas = sede === "red" ? consolidarServicios(servicios) : servicios.filter((s) => s.establecimientoId === sede);
+  const total = sumarResumenes(filas, sede, "Total");
+  const conDatos = filas.length > 0;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-white sm:text-3xl">Hospitalización</h1>
-        <p className="text-sm text-suave">
-          Uso de camas y estancia por servicio · Noviembre 2026 · {est.nombre}
-        </p>
-      </div>
-
-      <p className="vidrio flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-suave">
-        <IconoInfo className="h-4 w-4 shrink-0 text-marca-celeste" />
-        Los datos de esta página son locales (demostrativos) y se conectarán a la base de datos
-        en el siguiente paso.
-      </p>
+      {encabezado}
 
       <Filtros
-        selector={{ etiqueta: "Establecimiento", opciones: OPCIONES, valor: sede, onChange: setSede }}
+        selector={{
+          etiqueta: "Establecimiento",
+          opciones: establecimientos.map((e) => ({ id: e.id, nombre: e.nombre })),
+          valor: est.id,
+          onChange: setSede,
+        }}
       />
 
-      {esHospital(sede) ? (
-        <ContenidoHospital sede={sede} corto={est.corto} />
-      ) : (
-        <Vacio titulo="Este establecimiento no tiene hospitalización">
-          Los CAP y postas médicas brindan atención ambulatoria; los pacientes que requieren
-          internamiento se refieren al Hospital II Pasco o al Hospital I Oxapampa.
+      {!conDatos ? (
+        <Vacio titulo="Este establecimiento no tiene registros de hospitalización">
+          {sede === "cap-postas"
+            ? "Los CAP y postas médicas brindan atención ambulatoria; los pacientes que requieren internamiento se refieren al Hospital II Pasco o al Hospital I Oxapampa."
+            : `No hay registros de camas en ${nombreMes(periodo)}.`}
         </Vacio>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <KpiCard
+              titulo={KPI_OCUPACION.nombre}
+              valor={formatear(KPI_OCUPACION, total.pct)}
+              numero={total.pct}
+              decimales={KPI_OCUPACION.decimales}
+              unidad={KPI_OCUPACION.unidad}
+              meta={metaTexto(KPI_OCUPACION)}
+              estado={evaluar(KPI_OCUPACION, total.pct)}
+              detalle="Camas ocupadas / camas del mes"
+            />
+            <KpiCard
+              titulo={KPI_ESTANCIA.nombre}
+              valor={formatear(KPI_ESTANCIA, total.estancia)}
+              numero={total.estancia}
+              decimales={KPI_ESTANCIA.decimales}
+              indice={1}
+              unidad={KPI_ESTANCIA.unidad}
+              meta={metaTexto(KPI_ESTANCIA)}
+              estado={evaluar(KPI_ESTANCIA, total.estancia)}
+              detalle="Días de estancia / egresos"
+            />
+            <KpiCard
+              titulo="Camas disponibles"
+              valor={formatearNumero(total.disponibles)}
+              numero={total.disponibles}
+              indice={2}
+              unidad="camas"
+              detalle={`de ${formatearNumero(total.camas)} camas · último registro`}
+            />
+            <KpiCard
+              titulo="Ingresos / egresos del mes"
+              valor={`${formatearNumero(total.ingresos)} / ${formatearNumero(total.egresos)}`}
+              detalle="pacientes"
+              indice={3}
+            />
+          </div>
+
+          <section className="vidrio entrada overflow-hidden" aria-labelledby="titulo-camas">
+            <div className="p-5">
+              <h2 id="titulo-camas" className="text-base font-semibold text-white">Camas por servicio</h2>
+              <p className="text-sm text-suave">
+                Ocupadas = promedio diario del mes · semáforo según meta de ocupación (
+                {metaTexto(KPI_OCUPACION)})
+              </p>
+            </div>
+            <div className="tabla-contenedor rounded-none">
+              <table className="tabla min-w-[640px]">
+                <thead>
+                  <tr>
+                    <th scope="col">Servicio</th>
+                    <th scope="col" style={{ textAlign: "right" }}>Camas</th>
+                    <th scope="col" style={{ textAlign: "right" }}>Ocupadas (prom.)</th>
+                    <th scope="col" style={{ textAlign: "right" }}>% ocupación</th>
+                    <th scope="col" style={{ textAlign: "right" }}>Egresos</th>
+                    <th scope="col" style={{ textAlign: "right" }}>Estancia prom. (días)</th>
+                  </tr>
+                </thead>
+                <tbody className="tabular-nums">
+                  {filas.map((s) => {
+                    const estado = evaluar(KPI_OCUPACION, s.pct);
+                    return (
+                      <tr key={s.servicio}>
+                        <td className="font-medium text-white">{s.servicio}</td>
+                        <td className="text-right">{formatearNumero(s.camas)}</td>
+                        <td className="text-right">{formatearNumero(s.ocupadasProm, 1)}</td>
+                        <td className="text-right">
+                          <span className={CLASE_PASTILLA[estado]} title={ETIQUETA_ESTADO[estado]}>
+                            {formatearNumero(s.pct, 1)} %
+                            <span className="sr-only"> ({ETIQUETA_ESTADO[estado]})</span>
+                          </span>
+                        </td>
+                        <td className="text-right">{formatearNumero(s.egresos)}</td>
+                        <td className="text-right">{formatearNumero(s.estancia, 1)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot className="font-semibold tabular-nums text-white [&_td]:border-t [&_td]:border-white/15 [&_td]:px-3 [&_td]:py-2.5">
+                  <tr>
+                    <td>Total</td>
+                    <td className="text-right">{formatearNumero(total.camas)}</td>
+                    <td className="text-right">{formatearNumero(total.ocupadasProm, 1)}</td>
+                    <td className="text-right">{formatearNumero(total.pct, 1)} %</td>
+                    <td className="text-right">{formatearNumero(total.egresos)}</td>
+                    <td className="text-right">{formatearNumero(total.estancia, 1)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </section>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <GraficoLinea
+              indicador={KPI_OCUPACION}
+              meses={props.indicadores.periodos.map(etiquetaMes)}
+              serie={serieDe(props.indicadores, KPI_OCUPACION.codigo, est.id)}
+              establecimiento={est.corto}
+              titulo="Ocupación de camas – últimos 12 meses"
+            />
+            <GraficoBarras
+              titulo="Estancia promedio por servicio"
+              subtitulo={`${est.corto} · ${nombreMes(periodo)} (días)`}
+              serie="Estancia promedio"
+              unidad="días"
+              decimales={1}
+              datos={filas.map((s) => ({
+                id: s.servicio,
+                nombre: s.servicio === "Gineco-obstetricia" ? "Gineco-obst." : s.servicio,
+                valor: s.estancia,
+              }))}
+            />
+          </div>
+        </>
       )}
     </div>
-  );
-}
-
-function ContenidoHospital({ sede, corto }: { sede: keyof typeof HOSPITALIZACION; corto: string }) {
-  const datos = HOSPITALIZACION[sede];
-  const ocupacion = valorEn(KPI_OCUPACION, sede);
-  const estancia = valorEn(KPI_ESTANCIA, sede);
-
-  const servicios = serviciosDe(sede);
-  const totalCamas = servicios.reduce((a, s) => a + s.camasTotales, 0);
-  const totalOcupadas = servicios.reduce((a, s) => a + s.camasOcupadas, 0);
-  const pctTotal = (totalOcupadas / totalCamas) * 100;
-
-  return (
-    <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard
-          titulo={KPI_OCUPACION.nombre}
-          valor={formatear(KPI_OCUPACION, ocupacion)}
-          numero={ocupacion}
-          decimales={KPI_OCUPACION.decimales}
-          unidad={KPI_OCUPACION.unidad}
-          meta={metaTexto(KPI_OCUPACION)}
-          estado={evaluar(KPI_OCUPACION, ocupacion)}
-          detalle="Promedio del mes"
-        />
-        <KpiCard
-          titulo={KPI_ESTANCIA.nombre}
-          valor={formatear(KPI_ESTANCIA, estancia)}
-          numero={estancia}
-          decimales={KPI_ESTANCIA.decimales}
-          indice={1}
-          unidad={KPI_ESTANCIA.unidad}
-          meta={metaTexto(KPI_ESTANCIA)}
-          estado={evaluar(KPI_ESTANCIA, estancia)}
-          detalle="Promedio del mes"
-        />
-        <KpiCard
-          titulo="Camas disponibles hoy"
-          valor={formatearNumero(datos.camasDisponiblesHoy)}
-          numero={datos.camasDisponiblesHoy}
-          indice={2}
-          unidad="camas"
-          detalle={`de ${formatearNumero(totalCamas)} camas`}
-        />
-        <KpiCard
-          titulo="Ingresos / egresos del mes"
-          valor={`${formatearNumero(datos.ingresosMes)} / ${formatearNumero(datos.egresosMes)}`}
-          detalle="pacientes"
-          indice={3}
-        />
-      </div>
-
-      <section className="vidrio entrada overflow-hidden" aria-labelledby="titulo-camas">
-        <div className="p-5">
-          <h2 id="titulo-camas" className="text-base font-semibold text-white">Camas por servicio</h2>
-          <p className="text-sm text-suave">
-            Camas ocupadas = promedio diario del mes · semáforo según meta de ocupación (
-            {metaTexto(KPI_OCUPACION)})
-          </p>
-        </div>
-        <div className="tabla-contenedor rounded-none">
-          <table className="tabla min-w-[560px]">
-            <thead>
-              <tr>
-                <th scope="col">Servicio</th>
-                <th scope="col" style={{ textAlign: "right" }}>Camas totales</th>
-                <th scope="col" style={{ textAlign: "right" }}>Ocupadas</th>
-                <th scope="col" style={{ textAlign: "right" }}>% ocupación</th>
-                <th scope="col" style={{ textAlign: "right" }}>Estancia prom. (días)</th>
-              </tr>
-            </thead>
-            <tbody className="tabular-nums">
-              {servicios.map((s) => (
-                <tr key={s.nombre}>
-                  <td className="font-medium text-white">{s.nombre}</td>
-                  {s.camasTotales === 0 ? (
-                    <td colSpan={4} className="text-right text-suave">
-                      Sin servicio en este establecimiento
-                    </td>
-                  ) : (
-                    <>
-                      <td className="text-right">{formatearNumero(s.camasTotales)}</td>
-                      <td className="text-right">{formatearNumero(s.camasOcupadas)}</td>
-                      <td className="text-right">
-                        <span className={CLASE_PASTILLA[s.estado]} title={ETIQUETA_ESTADO[s.estado]}>
-                          {formatearNumero(s.pct, 1)} %
-                          <span className="sr-only"> ({ETIQUETA_ESTADO[s.estado]})</span>
-                        </span>
-                      </td>
-                      <td className="text-right">
-                        {formatearNumero(s.estanciaPromedio, 1)}
-                      </td>
-                    </>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-            <tfoot className="font-semibold tabular-nums text-white [&_td]:border-t [&_td]:border-white/15 [&_td]:px-3 [&_td]:py-2.5">
-              <tr>
-                <td>Total</td>
-                <td className="text-right">{formatearNumero(totalCamas)}</td>
-                <td className="text-right">{formatearNumero(totalOcupadas)}</td>
-                <td className="text-right">{formatearNumero(pctTotal, 1)} %</td>
-                <td className="text-right">{formatear(KPI_ESTANCIA, estancia)}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </section>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <GraficoLinea
-          indicador={KPI_OCUPACION}
-          meses={MESES}
-          serie={serieEn(KPI_OCUPACION, sede)}
-          establecimiento={corto}
-          titulo="Ocupación de camas – últimos 12 meses"
-        />
-        <GraficoBarras
-          titulo="Estancia promedio por servicio"
-          subtitulo={`${corto} · noviembre 2026 (días)`}
-          serie="Estancia promedio"
-          unidad="días"
-          decimales={1}
-          datos={servicios.map((s) => ({
-            id: s.nombre,
-            nombre: s.nombre === "Gineco-obstetricia" ? "Gineco-obst." : s.nombre,
-            valor: s.estanciaPromedio,
-          }))}
-        />
-      </div>
-    </>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KPIS } from "@/data/kpis";
+import { KPIS } from "../../scripts/semilla/kpis";
 import {
   etiquetaMes,
   formatear,

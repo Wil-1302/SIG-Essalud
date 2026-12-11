@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   // para no pisar la compilación normal.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   cacheComponents: true,
+  experimental: {
+    // Las cargas CSV admiten hasta 2 MB (+ margen del formulario multipart).
+    serverActions: { bodySizeLimit: "3mb" },
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

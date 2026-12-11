@@ -30,6 +30,7 @@ interface FilaIndicador {
   sentido: Sentido;
   frecuencia: string;
   nivel: Nivel;
+  calculo?: string | null;
 }
 
 interface FilaEstablecimiento {
@@ -58,6 +59,7 @@ export function aIndicador(f: FilaIndicador): Indicador {
     sentido: f.sentido,
     frecuencia: f.frecuencia,
     nivel: f.nivel,
+    calculo: f.calculo ?? null,
   };
 }
 
@@ -76,7 +78,7 @@ export async function obtenerDatosIndicadores({
   const [ind, est, ultimo] = await Promise.all([
     supabase
       .from("indicadores")
-      .select("id, codigo, nombre, formula, unidad, decimales, meta, umbral_alerta, sentido, frecuencia, nivel")
+      .select("id, codigo, nombre, formula, unidad, decimales, meta, umbral_alerta, sentido, frecuencia, nivel, calculo")
       .order("id")
       .returns<FilaIndicador[]>(),
     supabase

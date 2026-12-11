@@ -2,6 +2,12 @@
 
 export type Nivel = "estrategico" | "tactico" | "operativo";
 
+export const NIVELES: { id: Nivel; nombre: string }[] = [
+  { id: "estrategico", nombre: "Estratégico" },
+  { id: "tactico", nombre: "Táctico" },
+  { id: "operativo", nombre: "Operativo" },
+];
+
 /**
  * Sentido del indicador:
  * - mejor_bajo: cumple si valor ≤ meta; ámbar si ≤ umbral_alerta; rojo si lo supera.
@@ -43,4 +49,6 @@ export interface Indicador {
   sentido: Sentido;
   frecuencia: string;
   nivel: Nivel;
+  /** Cómo calcula el sistema el indicador a partir de los datos cargados. */
+  calculo?: string | null;
 }

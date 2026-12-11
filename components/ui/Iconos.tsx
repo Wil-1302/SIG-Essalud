@@ -124,3 +124,23 @@ export const IconoVacio = (p: P) => (
     <path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z" />
   </Base>
 );
+
+export const IconoDatos = (p: P) => (
+  <Base {...p}>
+    <ellipse cx="12" cy="5.5" rx="7.5" ry="2.5" />
+    <path d="M4.5 5.5v6c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-6M4.5 11.5v6c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-6" />
+  </Base>
+);
+
+export const IconoSubir = (p: P) => (
+  <Base {...p}>
+    <path d="M12 16V5M7 10l5-5 5 5M5 20h14" />
+  </Base>
+);
+
+export const IconoCheck = (p: P) => (
+  <Base {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m8 12 3 3 5-6" />
+  </Base>
+);

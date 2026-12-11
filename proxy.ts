@@ -75,6 +75,7 @@ function redirigir(request: NextRequest, base: NextResponse, ruta: string, motiv
 }
 
 export const config = {
-  // Todas las rutas excepto archivos estáticos e imágenes.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico)$).*)"],
+  // Todas las rutas excepto archivos estáticos, imágenes y las plantillas CSV
+  // públicas (solo encabezados y filas de ejemplo, sin datos).
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|plantillas/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico)$).*)"],
 };

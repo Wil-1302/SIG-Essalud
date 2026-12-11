@@ -1,5 +1,6 @@
 /** Estados de carga (esqueletos), error, vacío y acceso denegado. */
-import { IconoAlerta, IconoCandado, IconoVacio } from "./Iconos";
+import Link from "next/link";
+import { IconoAlerta, IconoCandado, IconoSubir, IconoVacio } from "./Iconos";
 
 /** Bloque de esqueleto con destello. */
 export function Esqueleto({ className = "" }: { className?: string }) {
@@ -59,22 +60,41 @@ export function ErrorDatos({ mensaje }: { mensaje: string }) {
   );
 }
 
-export function Vacio({ titulo, children }: { titulo: string; children?: React.ReactNode }) {
+export function Vacio({
+  titulo,
+  children,
+  enlaceCarga = false,
+}: {
+  titulo: string;
+  children?: React.ReactNode;
+  /** Muestra el enlace a /datos (solo a roles que pueden cargar). */
+  enlaceCarga?: boolean;
+}) {
   return (
     <div className="vidrio entrada flex flex-col items-center p-10 text-center">
       <IconoVacio className="h-10 w-10 text-marca-celeste" />
       <p className="mt-3 text-lg font-semibold text-texto">{titulo}</p>
       {children && <div className="mt-1 max-w-md text-sm text-suave">{children}</div>}
+      {enlaceCarga && (
+        <Link href="/datos" className="boton boton-primario mt-5">
+          <IconoSubir className="h-4 w-4" />
+          Cargar datos
+        </Link>
+      )}
     </div>
   );
 }
 
-export function AccesoDenegado() {
+export function AccesoDenegado({
+  mensaje = "Esta sección es solo para el rol Administrador.",
+}: {
+  mensaje?: string;
+}) {
   return (
     <div className="vidrio entrada flex flex-col items-center p-10 text-center">
       <IconoCandado className="h-10 w-10 text-peligro" />
       <p className="mt-3 text-lg font-semibold text-peligro">Acceso denegado</p>
-      <p className="mt-1 text-sm text-suave">Esta sección es solo para el rol Administrador.</p>
+      <p className="mt-1 text-sm text-suave">{mensaje}</p>
     </div>
   );
 }
