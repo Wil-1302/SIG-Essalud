@@ -10,15 +10,9 @@
  * No se usan datos reales de pacientes.
  */
 
-export type Nivel = "estrategico" | "tactico" | "operativo";
+import type { EstablecimientoId, Indicador, Nivel } from "@/lib/tipos";
 
-/** Cómo se evalúa el cumplimiento de la meta. */
-export type Sentido =
-  | "menor" // cumple si valor <= meta
-  | "mayor" // cumple si valor >= meta
-  | "rango"; // cumple si meta <= valor <= metaMax
-
-export type EstablecimientoId = "red" | "h2-pasco" | "h1-oxapampa" | "cap-postas";
+export type { EstablecimientoId, Nivel } from "@/lib/tipos";
 
 export interface Establecimiento {
   id: EstablecimientoId;
@@ -26,22 +20,14 @@ export interface Establecimiento {
   corto: string;
 }
 
-export interface Kpi {
-  id: string;
-  nombre: string;
-  formula: string;
-  unidad: string;
-  decimales: number;
+/**
+ * Indicador con sus datos locales. Desde que existe la base de datos, este
+ * archivo es la FUENTE DE LOS DATOS SEMILLA (supabase/schema.sql se genera
+ * con scripts/generar-semilla.ts) y lo siguen usando las páginas de
+ * Hospitalización y Farmacia hasta que se conecten a la base de datos.
+ */
+export interface Kpi extends Indicador {
   valorActual: number;
-  meta: number;
-  metaMax?: number;
-  /** Texto de la meta tal como se muestra al usuario. */
-  metaTexto: string;
-  sentido: Sentido;
-  /** Margen (fracción de la meta) dentro del cual el semáforo es ámbar. */
-  tolerancia: number;
-  frecuencia: string;
-  nivel: Nivel;
   origen: "trabajo" | "simulado";
   /** 12 meses, del más antiguo al más reciente (el último = valorActual). */
   serieMensual: number[];
@@ -79,7 +65,7 @@ export const NIVELES: { id: Nivel; nombre: string }[] = [
 
 export const KPIS: Kpi[] = [
   {
-    id: "dif-consulta",
+    codigo: "dif-consulta",
     nombre: "Diferimiento de consulta externa",
     formula:
       "Σ (fecha de cita otorgada − fecha de solicitud) / N.º de citas otorgadas",
@@ -87,9 +73,8 @@ export const KPIS: Kpi[] = [
     decimales: 2,
     valorActual: 11.97, // [TRABAJO]
     meta: 9.6, // [TRABAJO]
-    metaTexto: "≤ 9.6 días",
-    sentido: "menor",
-    tolerancia: 0.1,
+    umbralAlerta: 10.56, // [SIMULADO] umbral = meta + 10 %
+    sentido: "mejor_bajo",
     frecuencia: "Mensual",
     nivel: "estrategico",
     origen: "trabajo",
@@ -99,7 +84,7 @@ export const KPIS: Kpi[] = [
     porEstablecimiento: { "h2-pasco": 13.4, "h1-oxapampa": 11.2, "cap-postas": 7.8 },
   },
   {
-    id: "dif-procedimientos",
+    codigo: "dif-procedimientos",
     nombre: "Diferimiento de procedimientos",
     formula:
       "Σ (fecha de programación − fecha de solicitud del procedimiento) / N.º de procedimientos",
@@ -107,9 +92,8 @@ export const KPIS: Kpi[] = [
     decimales: 2,
     valorActual: 5.02, // [TRABAJO]
     meta: 5.02, // [TRABAJO] meta: mantener el nivel actual
-    metaTexto: "Mantener (≤ 5.02 días)",
-    sentido: "menor",
-    tolerancia: 0.1,
+    umbralAlerta: 5.52, // [SIMULADO] umbral = meta + 10 %
+    sentido: "mejor_bajo",
     frecuencia: "Mensual",
     nivel: "tactico",
     origen: "trabajo",
@@ -119,16 +103,15 @@ export const KPIS: Kpi[] = [
     porEstablecimiento: { "h2-pasco": 5.6, "h1-oxapampa": 4.7, "cap-postas": 3.9 },
   },
   {
-    id: "desembalse",
+    codigo: "desembalse",
     nombre: "Avance del desembalse quirúrgico",
     formula: "(Cirugías embalsadas resueltas / Total de cirugías embalsadas) × 100",
     unidad: "%",
     decimales: 1,
     valorActual: 68.1, // [TRABAJO]
     meta: 100, // [TRABAJO]
-    metaTexto: "100 %",
-    sentido: "mayor",
-    tolerancia: 0.1,
+    umbralAlerta: 90, // [SIMULADO] umbral
+    sentido: "mejor_alto",
     frecuencia: "Mensual",
     nivel: "estrategico",
     origen: "trabajo",
@@ -138,7 +121,7 @@ export const KPIS: Kpi[] = [
     porEstablecimiento: { "h2-pasco": 64.2, "h1-oxapampa": 79.5, "cap-postas": null },
   },
   {
-    id: "medicamentos",
+    codigo: "medicamentos",
     nombre: "Disponibilidad de medicamentos vitales",
     formula:
       "(N.º de medicamentos vitales con stock disponible / N.º de medicamentos vitales del petitorio) × 100",
@@ -146,9 +129,8 @@ export const KPIS: Kpi[] = [
     decimales: 0,
     valorActual: 87, // [SIMULADO]
     meta: 90, // [SIMULADO]
-    metaTexto: "≥ 90 %",
-    sentido: "mayor",
-    tolerancia: 0.05,
+    umbralAlerta: 85, // [SIMULADO]
+    sentido: "mejor_alto",
     frecuencia: "Mensual",
     nivel: "tactico",
     origen: "simulado",
@@ -158,17 +140,15 @@ export const KPIS: Kpi[] = [
     porEstablecimiento: { "h2-pasco": 89, "h1-oxapampa": 86, "cap-postas": 81 },
   },
   {
-    id: "ocupacion",
+    codigo: "ocupacion",
     nombre: "Ocupación de camas",
     formula: "(Pacientes-día / Camas-día disponibles) × 100",
     unidad: "%",
     decimales: 0,
     valorActual: 78, // [SIMULADO]
-    meta: 75, // [SIMULADO]
-    metaMax: 85, // [SIMULADO]
-    metaTexto: "75 – 85 %",
-    sentido: "rango",
-    tolerancia: 0.06,
+    meta: 85, // [SIMULADO] ocupación máxima recomendada
+    umbralAlerta: 90, // [SIMULADO] meta máx. 85 %; alerta sobre 90 %
+    sentido: "mejor_bajo",
     frecuencia: "Mensual",
     nivel: "operativo",
     origen: "simulado",
@@ -178,16 +158,15 @@ export const KPIS: Kpi[] = [
     porEstablecimiento: { "h2-pasco": 86, "h1-oxapampa": 69, "cap-postas": null },
   },
   {
-    id: "estancia",
+    codigo: "estancia",
     nombre: "Estancia promedio",
     formula: "Total de días de estancia de egresos / N.º de egresos hospitalarios",
     unidad: "días",
     decimales: 1,
     valorActual: 5.4, // [SIMULADO]
     meta: 5, // [SIMULADO] meta referencial (el trabajo no fija meta)
-    metaTexto: "≤ 5.0 días (referencial)",
-    sentido: "menor",
-    tolerancia: 0.1,
+    umbralAlerta: 5.5, // [SIMULADO] referencial
+    sentido: "mejor_bajo",
     frecuencia: "Mensual",
     nivel: "operativo",
     origen: "simulado",
@@ -197,16 +176,15 @@ export const KPIS: Kpi[] = [
     porEstablecimiento: { "h2-pasco": 5.8, "h1-oxapampa": 4.6, "cap-postas": null },
   },
   {
-    id: "inasistencia",
+    codigo: "inasistencia",
     nombre: "Inasistencia a citas",
     formula: "(Citas no atendidas por inasistencia / Citas otorgadas) × 100",
     unidad: "%",
     decimales: 0,
     valorActual: 14, // [SIMULADO]
     meta: 10, // [SIMULADO]
-    metaTexto: "≤ 10 %",
-    sentido: "menor",
-    tolerancia: 0.2,
+    umbralAlerta: 12, // [SIMULADO]
+    sentido: "mejor_bajo",
     frecuencia: "Mensual",
     nivel: "operativo",
     origen: "simulado",
@@ -216,7 +194,7 @@ export const KPIS: Kpi[] = [
     porEstablecimiento: { "h2-pasco": 13, "h1-oxapampa": 15, "cap-postas": 17 },
   },
   {
-    id: "brecha-personal",
+    codigo: "brecha-personal",
     nombre: "Brecha de personal asistencial",
     formula:
       "((Personal asistencial requerido − Personal disponible) / Personal requerido) × 100",
@@ -224,9 +202,8 @@ export const KPIS: Kpi[] = [
     decimales: 0,
     valorActual: 12, // [SIMULADO]
     meta: 10, // [SIMULADO] meta referencial: reducción de la brecha
-    metaTexto: "Reducción (ref. ≤ 10 %)",
-    sentido: "menor",
-    tolerancia: 0.25,
+    umbralAlerta: 12.5, // [SIMULADO] meta: reducción
+    sentido: "mejor_bajo",
     frecuencia: "Trimestral",
     nivel: "estrategico",
     origen: "simulado",

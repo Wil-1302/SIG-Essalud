@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ESTABLECIMIENTOS, KPIS, type EstablecimientoId } from "@/data/kpis";
+import { ESTABLECIMIENTOS, KPIS, MESES, type EstablecimientoId } from "@/data/kpis";
 import { HOSPITALIZACION, esHospital } from "@/data/hospitalizacion";
 import { KPI_OCUPACION, serviciosDe } from "@/lib/hospitalizacion";
 import {
@@ -11,6 +11,7 @@ import {
   formatear,
   formatearNumero,
   kpiPorId,
+  metaTexto,
   serieEn,
   valorEn,
 } from "@/lib/indicadores";
@@ -41,6 +42,11 @@ export default function Hospitalizacion() {
           Uso de camas y estancia por servicio · Noviembre 2026 · {est.nombre}
         </p>
       </div>
+
+      <p className="rounded-md border border-[#0093d0]/30 bg-[#e7f5fc] px-3 py-2 text-sm text-[#045a8f]">
+        ℹ Los datos de esta página son locales (demostrativos) y se conectarán a la base de
+        datos en el siguiente paso.
+      </p>
 
       <Filtros
         selector={{ etiqueta: "Establecimiento", opciones: OPCIONES, valor: sede, onChange: setSede }}
@@ -78,7 +84,7 @@ function ContenidoHospital({ sede, corto }: { sede: keyof typeof HOSPITALIZACION
           titulo={KPI_OCUPACION.nombre}
           valor={formatear(KPI_OCUPACION, ocupacion)}
           unidad={KPI_OCUPACION.unidad}
-          meta={KPI_OCUPACION.metaTexto}
+          meta={metaTexto(KPI_OCUPACION)}
           estado={evaluar(KPI_OCUPACION, ocupacion)}
           detalle="Promedio del mes"
         />
@@ -86,7 +92,7 @@ function ContenidoHospital({ sede, corto }: { sede: keyof typeof HOSPITALIZACION
           titulo={KPI_ESTANCIA.nombre}
           valor={formatear(KPI_ESTANCIA, estancia)}
           unidad={KPI_ESTANCIA.unidad}
-          meta={KPI_ESTANCIA.metaTexto}
+          meta={metaTexto(KPI_ESTANCIA)}
           estado={evaluar(KPI_ESTANCIA, estancia)}
           detalle="Promedio del mes"
         />
@@ -108,7 +114,7 @@ function ContenidoHospital({ sede, corto }: { sede: keyof typeof HOSPITALIZACION
           <h2 className="text-base font-semibold text-[#045a8f]">Camas por servicio</h2>
           <p className="text-sm text-[#5f7079]">
             Camas ocupadas = promedio diario del mes · semáforo según meta de ocupación (
-            {KPI_OCUPACION.metaTexto})
+            {metaTexto(KPI_OCUPACION)})
           </p>
         </div>
         <div className="overflow-x-auto">
@@ -170,7 +176,8 @@ function ContenidoHospital({ sede, corto }: { sede: keyof typeof HOSPITALIZACION
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <GraficoLinea
-          kpi={KPI_OCUPACION}
+          indicador={KPI_OCUPACION}
+          meses={MESES}
           serie={serieEn(KPI_OCUPACION, sede)}
           establecimiento={corto}
           titulo="Ocupación de camas – últimos 12 meses"

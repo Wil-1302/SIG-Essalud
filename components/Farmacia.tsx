@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ESTABLECIMIENTOS, KPIS, type EstablecimientoId } from "@/data/kpis";
+import { ESTABLECIMIENTOS, KPIS, MESES, type EstablecimientoId } from "@/data/kpis";
 import { MEDICAMENTOS, MESES_STOCK_MINIMO, RESUMEN_FARMACIA } from "@/data/farmacia";
 import {
   SEMAFORO_STOCK,
@@ -16,6 +16,7 @@ import {
   formatear,
   formatearNumero,
   kpiPorId,
+  metaTexto,
   serieEn,
   valorEn,
 } from "@/lib/indicadores";
@@ -78,6 +79,11 @@ export default function Farmacia() {
         </p>
       </div>
 
+      <p className="rounded-md border border-[#0093d0]/30 bg-[#e7f5fc] px-3 py-2 text-sm text-[#045a8f]">
+        ℹ Los datos de esta página son locales (demostrativos) y se conectarán a la base de
+        datos en el siguiente paso.
+      </p>
+
       <Filtros
         selector={{
           etiqueta: "Establecimiento",
@@ -92,7 +98,7 @@ export default function Farmacia() {
           titulo={KPI_DISPONIBILIDAD.nombre}
           valor={formatear(KPI_DISPONIBILIDAD, disponibilidad)}
           unidad={KPI_DISPONIBILIDAD.unidad}
-          meta={KPI_DISPONIBILIDAD.metaTexto}
+          meta={metaTexto(KPI_DISPONIBILIDAD)}
           estado={evaluar(KPI_DISPONIBILIDAD, disponibilidad)}
           detalle={KPI_DISPONIBILIDAD.frecuencia}
         />
@@ -202,7 +208,8 @@ export default function Farmacia() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <GraficoLinea
-          kpi={KPI_DISPONIBILIDAD}
+          indicador={KPI_DISPONIBILIDAD}
+          meses={MESES}
           serie={serieEn(KPI_DISPONIBILIDAD, sede)}
           establecimiento={est.corto}
           titulo="Disponibilidad – últimos 12 meses"

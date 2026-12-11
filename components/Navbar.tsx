@@ -3,20 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+/** Páginas del menú; `soloAdmin` las muestra únicamente al rol administrador. */
 export const PAGINAS = [
-  { href: "/", nombre: "Tablero" },
-  { href: "/hospitalizacion", nombre: "Hospitalización" },
-  { href: "/farmacia", nombre: "Farmacia" },
-  { href: "/reportes", nombre: "Reportes" },
+  { href: "/", nombre: "Tablero", soloAdmin: false },
+  { href: "/hospitalizacion", nombre: "Hospitalización", soloAdmin: false },
+  { href: "/farmacia", nombre: "Farmacia", soloAdmin: false },
+  { href: "/reportes", nombre: "Reportes", soloAdmin: false },
+  { href: "/administracion", nombre: "Administración", soloAdmin: true },
 ];
 
-export default function Navbar() {
+export default function Navbar({ esAdmin }: { esAdmin: boolean }) {
   const pathname = usePathname();
+  const visibles = PAGINAS.filter((p) => esAdmin || !p.soloAdmin);
   return (
     <nav className="bg-[#0093d0] print:hidden" aria-label="Navegación principal">
       <ul className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4">
-        {PAGINAS.map((p) => {
-          const activo = pathname === p.href;
+        {visibles.map((p) => {
+          const activo = p.href === "/" ? pathname === "/" : pathname.startsWith(p.href);
           return (
             <li key={p.href}>
               <Link

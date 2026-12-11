@@ -3,13 +3,13 @@
 import { useState, useSyncExternalStore } from "react";
 import {
   ESTABLECIMIENTOS,
-  KPIS,
   NIVELES,
   type Establecimiento,
   type EstablecimientoId,
-  type Kpi,
   type Nivel,
 } from "@/data/kpis";
+import { valorActualDe, type DatosIndicadores } from "@/lib/datos";
+import type { Establecimiento as EstablecimientoBD, Indicador } from "@/lib/tipos";
 import { esHospital, type HospitalId } from "@/data/hospitalizacion";
 import { MEDICAMENTOS, MESES_STOCK_MINIMO } from "@/data/farmacia";
 import {
@@ -17,7 +17,8 @@ import {
   evaluar,
   formatear,
   formatearNumero,
-  valorEn,
+  metaTexto,
+  nombreMes,
   type Estado,
 } from "@/lib/indicadores";
 import { serviciosDe, serviciosRed, type FilaServicio } from "@/lib/hospitalizacion";
@@ -83,8 +84,8 @@ const establecimiento = (id: EstablecimientoId) => ESTABLECIMIENTOS.find((e) => 
 // ---------- Indicadores de gestión ----------
 
 interface FilaIndicador {
-  kpi: Kpi;
-  est: Establecimiento;
+  kpi: Indicador;
+  est: EstablecimientoBD;
   valor: number | null;
   estado: Estado;
 }
@@ -100,7 +101,7 @@ const COLS_INDICADORES: ColumnaReporte<FilaIndicador>[] = [
     texto: (f) => formatear(f.kpi, f.valor),
   },
   { id: "unidad", titulo: "Unidad", valor: (f) => f.kpi.unidad, texto: (f) => f.kpi.unidad },
-  { id: "meta", titulo: "Meta", valor: (f) => f.kpi.metaTexto, texto: (f) => f.kpi.metaTexto },
+  { id: "meta", titulo: "Meta", valor: (f) => metaTexto(f.kpi), texto: (f) => metaTexto(f.kpi) },
   {
     id: "estado",
     titulo: "Estado",
@@ -117,12 +118,18 @@ const COLS_INDICADORES: ColumnaReporte<FilaIndicador>[] = [
   },
 ];
 
-function filasIndicadores(est: FiltroEst, nivel: Nivel | "todos"): FilaIndicador[] {
-  const ests = est === "todos" ? ESTABLECIMIENTOS : [establecimiento(est)];
-  const kpis = nivel === "todos" ? KPIS : KPIS.filter((k) => k.nivel === nivel);
+/** Filas del último periodo; solo establecimientos que el usuario puede ver (RLS). */
+function filasIndicadores(
+  datos: DatosIndicadores,
+  est: FiltroEst,
+  nivel: Nivel | "todos",
+): FilaIndicador[] {
+  const ests = datos.establecimientos.filter((e) => est === "todos" || e.id === est);
+  const kpis =
+    nivel === "todos" ? datos.indicadores : datos.indicadores.filter((k) => k.nivel === nivel);
   return kpis.flatMap((kpi) =>
     ests.map((e) => {
-      const valor = valorEn(kpi, e.id);
+      const valor = valorActualDe(datos, kpi.codigo, e.id);
       return { kpi, est: e, valor, estado: evaluar(kpi, valor) };
     }),
   );
@@ -235,7 +242,7 @@ const fechaActual = () =>
 
 // ---------- Página ----------
 
-export default function Reportes() {
+export default function Reportes({ datos }: { datos: DatosIndicadores }) {
   const [tipo, setTipo] = useState<TipoReporte>("indicadores");
   const [est, setEst] = useState<FiltroEst>("todos");
   const [nivel, setNivel] = useState<Nivel | "todos">("todos");
@@ -317,8 +324,13 @@ export default function Reportes() {
         <CuerpoReporte
           {...comun}
           columnas={COLS_INDICADORES}
-          filas={filasIndicadores(est, nivel)}
-          claveFila={(f) => `${f.kpi.id}-${f.est.id}`}
+          filas={filasIndicadores(datos, est, nivel)}
+          claveFila={(f) => `${f.kpi.codigo}-${f.est.id}`}
+          nota={
+            datos.periodos.length
+              ? `Valores de ${nombreMes(datos.periodos.at(-1)!)} leídos de la base de datos.`
+              : "No hay mediciones registradas."
+          }
         />
       )}
       {tipo === "hospitalizacion" && (
@@ -327,13 +339,13 @@ export default function Reportes() {
           columnas={COLS_HOSP}
           filas={filasHosp(est)}
           claveFila={(f) => `${f.est.id}-${f.s.nombre}`}
-          nota={
+          nota={`${
             est === "todos"
               ? "Incluye los dos hospitales de la Red; los servicios sin camas no se listan."
               : est === "red"
                 ? "Consolidado de la Red: suma de camas de ambos hospitales; estancia ponderada por camas ocupadas."
-                : undefined
-          }
+                : ""
+          } Datos locales: se conectarán a la base de datos en el siguiente paso.`}
           mensajeVacio={
             est === "cap-postas"
               ? "Este establecimiento no tiene hospitalización."
@@ -353,7 +365,7 @@ export default function Reportes() {
               : est === "red"
                 ? " Consolidado de la Red: suma de las tres sedes."
                 : ""
-          }`}
+          } Datos locales: se conectarán a la base de datos en el siguiente paso.`}
         />
       )}
     </div>

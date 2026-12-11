@@ -4,19 +4,20 @@ import {
   CartesianGrid,
   Line,
   LineChart,
-  ReferenceArea,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { MESES, type Kpi } from "@/data/kpis";
-import { COLORES, formatear } from "@/lib/indicadores";
+import { COLORES, formatear, formatearMeta } from "@/lib/indicadores";
+import type { Indicador } from "@/lib/tipos";
 
 interface Props {
-  kpi: Kpi;
-  serie: number[] | null;
+  indicador: Indicador;
+  /** Etiquetas del eje X (p. ej. "Nov 26"), alineadas con la serie. */
+  meses: string[];
+  serie: (number | null)[] | null;
   establecimiento: string;
   titulo?: string;
   /** Mensaje cuando la serie es null. */
@@ -24,19 +25,20 @@ interface Props {
 }
 
 export default function GraficoLinea({
-  kpi,
+  indicador,
+  meses,
   serie,
   establecimiento,
   titulo = "Evolución mensual",
   mensajeNoAplica = "Este indicador no aplica al establecimiento seleccionado.",
 }: Props) {
-  const datos = serie ? MESES.map((mes, i) => ({ mes, valor: serie[i] })) : [];
+  const datos = serie ? meses.map((mes, i) => ({ mes, valor: serie[i] ?? null })) : [];
 
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <h2 className="text-base font-semibold text-[#045a8f]">{titulo}</h2>
       <p className="text-sm text-[#5f7079]">
-        {kpi.nombre} · {establecimiento} ({kpi.unidad})
+        {indicador.nombre} · {establecimiento} ({indicador.unidad})
       </p>
 
       <div className="mt-4 h-72">
@@ -51,26 +53,35 @@ export default function GraficoLinea({
                 axisLine={false}
                 domain={["auto", "auto"]}
               />
-              {kpi.sentido === "rango" && kpi.metaMax !== undefined ? (
-                <ReferenceArea
-                  y1={kpi.meta}
-                  y2={kpi.metaMax}
-                  fill={COLORES.verde}
-                  fillOpacity={0.08}
-                  stroke={COLORES.verde}
-                  strokeDasharray="4 4"
-                  label={{ value: "Rango meta", position: "insideTopRight", fill: COLORES.verde, fontSize: 12 }}
-                />
-              ) : (
-                <ReferenceLine
-                  y={kpi.meta}
-                  stroke={COLORES.verde}
-                  strokeDasharray="6 4"
-                  label={{ value: `Meta ${formatear(kpi, kpi.meta)}`, position: "insideTopRight", fill: COLORES.verde, fontSize: 12 }}
-                />
-              )}
+              <ReferenceLine
+                y={indicador.meta}
+                ifOverflow="extendDomain"
+                stroke={COLORES.verde}
+                strokeDasharray="6 4"
+                label={{
+                  value: `Meta ${formatearMeta(indicador, indicador.meta)}`,
+                  position: "insideTopRight",
+                  fill: COLORES.verde,
+                  fontSize: 12,
+                }}
+              />
+              <ReferenceLine
+                y={indicador.umbralAlerta}
+                ifOverflow="extendDomain"
+                stroke={COLORES.rojo}
+                strokeDasharray="2 4"
+                label={{
+                  value: `Alerta ${formatearMeta(indicador, indicador.umbralAlerta)}`,
+                  position: "insideBottomRight",
+                  fill: COLORES.rojo,
+                  fontSize: 12,
+                }}
+              />
               <Tooltip
-                formatter={(v) => [`${formatear(kpi, Number(v))} ${kpi.unidad}`, kpi.nombre]}
+                formatter={(v) => [
+                  `${formatear(indicador, v == null ? null : Number(v))} ${indicador.unidad}`,
+                  indicador.nombre,
+                ]}
                 contentStyle={{ fontSize: 12, borderRadius: 6 }}
               />
               <Line
@@ -84,7 +95,7 @@ export default function GraficoLinea({
             </LineChart>
           </ResponsiveContainer>
         ) : (
-          <div className="flex h-full items-center justify-center rounded-md bg-[#e7f5fc] text-sm text-[#5f7079]">
+          <div className="flex h-full items-center justify-center rounded-md bg-[#e7f5fc] px-4 text-center text-sm text-[#5f7079]">
             {mensajeNoAplica}
           </div>
         )}
