@@ -1,7 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { CLAVE_DEMO } from "@/lib/demo/datos";
 import { MENSAJE_DESACTIVADA } from "@/lib/mensajes";
+import { modoDemo } from "@/lib/supabase/config";
 import { crearClienteConToken, crearClienteServidor } from "@/lib/supabase/server";
 
 export interface EstadoLogin {
@@ -67,4 +69,13 @@ export async function iniciarSesion(_: EstadoLogin, formData: FormData): Promise
 
   await db.rpc("registrar_evento", { p_accion: "inicio_sesion" });
   redirect("/");
+}
+
+/** Modo demostración: entra con una cuenta de prueba (un botón por rol en el login). */
+export async function entrarDemo(formData: FormData): Promise<void> {
+  if (!modoDemo()) return;
+  const datos = new FormData();
+  datos.set("correo", String(formData.get("correo") ?? ""));
+  datos.set("clave", CLAVE_DEMO);
+  await iniciarSesion({}, datos);
 }

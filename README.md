@@ -43,6 +43,10 @@ Todas las páginas exigen iniciar sesión. Roles:
 
 Las reglas se aplican en la base de datos (RLS) y en el servidor, no solo en el menú. Se registran en `auditoria` los inicios y cierres de sesión, los intentos de acceso con cuentas desactivadas, los cambios de rol/perfil, los cambios de metas y cada carga de datos.
 
+## Modo demostración (sin Supabase)
+
+Si no están definidas `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (o con `NEXT_PUBLIC_MODO_DEMO=1`), la aplicación funciona con una base en memoria (`lib/demo/`) creada con la misma semilla. El login muestra un botón por rol (contraseña común `demo2026`). Las cargas, cambios de metas y de usuarios funcionan, pero se pierden al reiniciar el servidor.
+
 ## Configurar Supabase
 
 1. Cree un proyecto en [supabase.com](https://supabase.com).

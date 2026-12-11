@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import AvisoDemo from "@/components/AvisoDemo";
+import CuentasDemo from "@/components/CuentasDemo";
 import LoginForm from "@/components/LoginForm";
 import Logo from "@/components/ui/Logo";
 
@@ -53,6 +54,7 @@ export default function LoginPage() {
             </Suspense>
           </div>
         </div>
+        <CuentasDemo className="w-full max-w-md" />
         <AvisoDemo className="w-full max-w-md" />
         <p className="text-center text-xs text-tenue lg:hidden">
           UNDAC · Prototipo académico. No es un sistema oficial de EsSalud.

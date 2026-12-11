@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
-import { MENSAJE_SIN_CONFIG, configSupabase } from "./config";
+import { crearClienteDemo } from "../demo/cliente";
+import { MENSAJE_SIN_CONFIG, configSupabase, modoDemo } from "./config";
 
 /** Cliente de Supabase para Server Components y Server Actions (sesión en cookies). */
 export async function crearClienteServidor() {
@@ -11,6 +12,11 @@ export async function crearClienteServidor() {
   // Supabase lee la hora (Date.now) para revisar la expiración del token:
   // io() indica a Next que esto ocurre en cada petición, no en el prerender.
   await io();
+  if (modoDemo()) return crearClienteDemo(cookieStore) as unknown as ReturnType<typeof clienteReal>;
+  return clienteReal(cookieStore);
+}
+
+function clienteReal(cookieStore: Awaited<ReturnType<typeof cookies>>) {
   const cfg = configSupabase();
   if (!cfg) throw new Error(MENSAJE_SIN_CONFIG);
   return createServerClient(cfg.url, cfg.anonKey, {
@@ -33,6 +39,11 @@ export async function crearClienteServidor() {
  * iniciar sesión, cuando la cookie recién creada aún no está en la petición.
  */
 export function crearClienteConToken(accessToken: string) {
+  if (modoDemo()) return crearClienteDemo(null, accessToken) as unknown as ReturnType<typeof clienteConToken>;
+  return clienteConToken(accessToken);
+}
+
+function clienteConToken(accessToken: string) {
   const cfg = configSupabase();
   if (!cfg) throw new Error(MENSAJE_SIN_CONFIG);
   return createClient(cfg.url, cfg.anonKey, {

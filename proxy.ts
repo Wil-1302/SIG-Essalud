@@ -4,11 +4,13 @@
 
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { MENSAJE_SIN_CONFIG, configSupabase } from "@/lib/supabase/config";
+import { COOKIE_DEMO, perfilActivoDemo } from "@/lib/demo/cliente";
+import { MENSAJE_SIN_CONFIG, configSupabase, modoDemo } from "@/lib/supabase/config";
 
 const RUTA_LOGIN = "/login";
 
 export async function proxy(request: NextRequest) {
+  if (modoDemo()) return proxyDemo(request);
   const cfg = configSupabase();
   if (!cfg) {
     return new NextResponse(MENSAJE_SIN_CONFIG, {
@@ -60,6 +62,21 @@ export async function proxy(request: NextRequest) {
 
   if (enLogin) return redirigir(request, response, "/");
   return response;
+}
+
+/** Modo demostración: la sesión es una cookie con el id de la cuenta de prueba. */
+function proxyDemo(request: NextRequest) {
+  const response = NextResponse.next({ request });
+  const enLogin = request.nextUrl.pathname === RUTA_LOGIN;
+  const cookie = request.cookies.get(COOKIE_DEMO)?.value;
+  if (!cookie) return enLogin ? response : redirigir(request, response, RUTA_LOGIN);
+  const estado = perfilActivoDemo(cookie);
+  if (estado !== "ok") {
+    const res = redirigir(request, response, RUTA_LOGIN, estado);
+    res.cookies.delete(COOKIE_DEMO);
+    return res;
+  }
+  return enLogin ? redirigir(request, response, "/") : response;
 }
 
 /** Redirige conservando las cookies de sesión que Supabase haya actualizado. */
